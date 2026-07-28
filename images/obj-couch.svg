@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="330" viewBox="0 0 840 330">
+  <defs>
+    <pattern id="stc" width="14" height="14" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <rect width="14" height="14" fill="#A79D8B"></rect>
+      <rect width="7" height="14" fill="#9F9583"></rect>
+    </pattern>
+  </defs>
+  <rect x="70" y="18" width="700" height="150" rx="26" fill="url(#stc)"></rect>
+  <rect x="70" y="196" width="700" height="66" rx="14" fill="url(#stc)"></rect>
+  <rect x="112" y="140" width="304" height="72" rx="16" fill="#948A78"></rect>
+  <rect x="424" y="140" width="304" height="72" rx="16" fill="#948A78"></rect>
+  <rect x="0" y="84" width="106" height="178" rx="26" fill="#9F9583"></rect>
+  <rect x="734" y="84" width="106" height="178" rx="26" fill="#9F9583"></rect>
+  <rect x="96" y="262" width="24" height="46" fill="#6E6455"></rect>
+  <rect x="720" y="262" width="24" height="46" fill="#6E6455"></rect>
+  <text x="420" y="102" text-anchor="middle" font-family="monospace" font-size="24" fill="rgba(255,255,255,.82)" letter-spacing="2">COUCH · PLACEHOLDER</text>
+</svg>

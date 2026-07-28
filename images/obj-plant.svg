@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="540" viewBox="0 0 300 540">
+  <defs>
+    <pattern id="stp" width="12" height="12" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#828A74"></rect>
+      <rect width="6" height="12" fill="#79816B"></rect>
+    </pattern>
+  </defs>
+  <circle cx="150" cy="130" r="66" fill="url(#stp)"></circle>
+  <circle cx="92" cy="210" r="72" fill="url(#stp)"></circle>
+  <circle cx="208" cy="205" r="74" fill="url(#stp)"></circle>
+  <circle cx="150" cy="255" r="80" fill="#79816B"></circle>
+  <rect x="143" y="300" width="14" height="105" fill="#5D5546"></rect>
+  <rect x="90" y="392" width="120" height="24" rx="5" fill="#8A7A66"></rect>
+  <path d="M98 416 L202 416 L188 528 L112 528 Z" fill="#8A7A66"></path>
+  <text x="150" y="482" text-anchor="middle" font-family="monospace" font-size="17" fill="rgba(255,255,255,.85)" letter-spacing="1">PLANT</text>
+</svg>

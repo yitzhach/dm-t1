@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html data-aw-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Wall Visualizer — Mobile</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#161412">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="images/favicon.png">
+<link rel="icon" type="image/png" href="images/favicon.png" sizes="192x192">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+  /* ---- THEME TOKENS (same block as index.html) -----------------------
+     Mobile is always near-black (MOBILE_PLAN §6.1): data-aw-theme is pinned to
+     "dark" on <html> and there is no theme switch. The light values still ship
+     because the same token names are read by shared code. */
+  :root{
+    --aw-bg:#EDEAE3; --aw-surface:#F5F3EE; --aw-well:#DDD8CD; --aw-hover:#E8E3D6;
+    --aw-ink:#1B1917; --aw-text-body:#3D3831; --aw-text-2:#5C564C; --aw-text-3:#8A8378;
+    --aw-border-strong:#1B1917; --aw-border:#C9C2B4; --aw-border-subtle:#D6CFC2;
+    --aw-border-faint:#E3DDD0; --aw-border-dashed:#B8B0A0;
+    --aw-disabled-ink:#B8B1A3; --aw-disabled-border:#D6CFC2;
+    --aw-fill:#1B1917; --aw-fill-fg:#EDEAE3; --aw-on-fill:#F5F3EE;
+    --aw-nav-bg:rgba(237,234,227,.94); --aw-badge-bg:rgba(245,243,238,.92);
+    --aw-sel-tint:rgba(27,25,23,.05);
+    --aw-inverse-bg:#1B1917; --aw-inverse-fg:#EDEAE3; --aw-inverse-fg2:#A29B8E;
+    --aw-inverse-fg3:#6E685E; --aw-inverse-border:#37332E;
+    --aw-success:#8FAE96; --aw-danger:#C9836A;
+  }
+  [data-aw-root]{--aw-accent:var(--aw-accent-base,#A34A24);
+    --aw-accent-tint:color-mix(in srgb,var(--aw-accent) 6%,transparent);
+    --aw-accent-tint-strong:color-mix(in srgb,var(--aw-accent) 10%,transparent);}
+  html[data-aw-theme="dark"],body[data-aw-theme="dark"]{
+    --aw-bg:#161412; --aw-surface:#1E1B18; --aw-well:#2B2723; --aw-hover:#2B2723;
+    --aw-ink:#E8E4DC; --aw-text-body:#CFC9BE; --aw-text-2:#A8A194; --aw-text-3:#918A7D;
+    --aw-border-strong:#E8E4DC; --aw-border:#3E3831; --aw-border-subtle:#2E2A25; --aw-border-faint:#2A2621;
+    --aw-border-dashed:#55504A; --aw-disabled-ink:#5F594F; --aw-disabled-border:#2E2A25;
+    --aw-fill:#413C34; --aw-fill-fg:#EFEAE1; --aw-on-fill:#F5F1E9;
+    --aw-nav-bg:rgba(22,20,18,.94); --aw-badge-bg:rgba(26,23,20,.92); --aw-sel-tint:rgba(232,228,220,.08);
+    --aw-inverse-bg:#211E1B; --aw-inverse-fg3:#877F72; --aw-inverse-border:#3A352F;
+  }
+  html[data-aw-theme="dark"] [data-aw-root]{
+    --aw-accent:color-mix(in oklab,var(--aw-accent-base,#A34A24) 78%,#F5E9DF);
+    --aw-accent-tint:color-mix(in srgb,var(--aw-accent) 12%,transparent);
+    --aw-accent-tint-strong:color-mix(in srgb,var(--aw-accent) 18%,transparent);}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{margin:0;background:var(--aw-bg,#161412);color:var(--aw-ink,#E8E4DC);
+    font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  a{color:var(--aw-ink,#E8E4DC)}
+  a:hover{color:var(--aw-accent,#A34A24)}
+</style>
+</head>
+<body data-aw-theme="dark">
+<div id="wv-root" data-aw-root="1" style="position:fixed;inset:0;display:flex;flex-direction:column;">
+  <div id="wv-stage-host" style="flex:1;display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px calc(84px + env(safe-area-inset-bottom));box-sizing:border-box;touch-action:none;"></div>
+</div>
+<script src="./js/wv-config.js"></script>
+<script src="./js/wv-render-helpers.js"></script>
+<script src="./js/wv-scene.js"></script>
+<script src="./js/wv-stage.js"></script>
+<script src="./js/wv-export.js"></script>
+<script src="./js/wv-blobstore.js"></script>
+<script src="./js/wv-view.js"></script>
+<script src="./js/wv-mobile-ui.js"></script>
+</body>
+</html>

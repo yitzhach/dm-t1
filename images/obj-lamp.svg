@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="650" viewBox="0 0 240 650">
+  <defs>
+    <pattern id="stl" width="12" height="12" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#B5AA92"></rect>
+      <rect width="6" height="12" fill="#ADA28A"></rect>
+    </pattern>
+  </defs>
+  <path d="M62 24 L178 24 L202 168 L38 168 Z" fill="url(#stl)"></path>
+  <rect x="114" y="168" width="12" height="428" fill="#4A443B"></rect>
+  <ellipse cx="120" cy="612" rx="88" ry="22" fill="#4A443B"></ellipse>
+  <text x="120" y="106" text-anchor="middle" font-family="monospace" font-size="18" fill="rgba(255,255,255,.85)" letter-spacing="1">LAMP</text>
+</svg>

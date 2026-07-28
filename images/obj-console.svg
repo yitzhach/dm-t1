@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="320" viewBox="0 0 600 320">
+  <defs>
+    <pattern id="sto" width="12" height="12" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#978C79"></rect>
+      <rect width="6" height="12" fill="#8F8471"></rect>
+    </pattern>
+  </defs>
+  <rect x="0" y="26" width="600" height="38" rx="7" fill="url(#sto)"></rect>
+  <rect x="24" y="64" width="18" height="238" fill="#6E6455"></rect>
+  <rect x="558" y="64" width="18" height="238" fill="#6E6455"></rect>
+  <rect x="42" y="196" width="516" height="20" rx="4" fill="#8F8371"></rect>
+  <text x="300" y="53" text-anchor="middle" font-family="monospace" font-size="20" fill="rgba(255,255,255,.85)" letter-spacing="2">CONSOLE · PLACEHOLDER</text>
+</svg>

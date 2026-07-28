@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wall Visualizer — Embed Configurator</title>
+<script>(function(){var t=null;try{t=localStorage.getItem('aw_theme')}catch(e){}
+if(t!=='light'&&t!=='dim'&&t!=='dark'){try{t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dim':'light'}catch(e){t='light'}}
+if(t!=='light')document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Archivo:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+  /* ---- THEME TOKENS (shell chrome only) ---- */
+  :root{
+    --cfg-bg:#EDEAE3; --cfg-surface:#F5F3EE; --cfg-field:#FFFEFB;
+    --cfg-ink:#1B1917; --cfg-body:#3D3831; --cfg-text2:#5C564C; --cfg-text3:#8A8378;
+    --cfg-border:#C9C2B4; --cfg-fill:#1B1917; --cfg-fill-fg:#EDEAE3; --cfg-danger:#A33324;
+    --cfg-code-bg:#1B1917; --cfg-code-fg:#D9D2C0;
+  }
+  html[data-theme="dim"]{
+    --cfg-bg:#26231F; --cfg-surface:#2E2A25; --cfg-field:#332F29;
+    --cfg-ink:#E8E3DA; --cfg-body:#D4CEC3; --cfg-text2:#B0A99C; --cfg-text3:#9A9285;
+    --cfg-border:#4C463D; --cfg-fill:#514B42; --cfg-fill-fg:#EFEAE1; --cfg-danger:#D98F7E;
+    --cfg-code-bg:#1B1917; --cfg-code-fg:#D9D2C0;
+  }
+  html[data-theme="dark"]{
+    --cfg-bg:#161412; --cfg-surface:#1E1B18; --cfg-field:#241F1B;
+    --cfg-ink:#E8E4DC; --cfg-body:#CFC9BE; --cfg-text2:#A8A194; --cfg-text3:#918A7D;
+    --cfg-border:#3E3831; --cfg-fill:#413C34; --cfg-fill-fg:#EFEAE1; --cfg-danger:#D98F7E;
+    --cfg-code-bg:#0F0D0B; --cfg-code-fg:#D9D2C0;
+  }
+  html.cfg-anim body *{transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cfg-bg); color: var(--cfg-ink); font: 400 14px/1.6 'Archivo', sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--cfg-ink); } a:hover { color: #A34A24; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 20px 28px; border-bottom: 1px solid var(--cfg-ink); flex-wrap: wrap; }
+  .wm { font: 700 18px/1 'Bodoni Moda', serif; text-transform: uppercase; letter-spacing: .02em; }
+  .wm em { font-style: normal; color: #A34A24; }
+  .tag { font: 500 11px 'IBM Plex Mono', monospace; letter-spacing: .12em; color: var(--cfg-text2); }
+  .layout { display: grid; grid-template-columns: 400px 1fr; gap: 0; min-height: calc(100vh - 62px); }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .panel { border-right: 1px solid var(--cfg-border); padding: 22px 24px 60px; background: var(--cfg-surface); overflow-y: auto; }
+  .sec { font: 600 10px 'IBM Plex Mono', monospace; letter-spacing: .14em; color: var(--cfg-text2); border-top: 1px solid var(--cfg-border); padding: 14px 0 10px; margin-top: 8px; }
+  .sec:first-child { border-top: none; margin-top: 0; }
+  label.f { display: block; margin-bottom: 12px; }
+  label.f span { display: block; font: 400 10.5px 'IBM Plex Mono', monospace; color: var(--cfg-text2); margin-bottom: 4px; }
+  input[type=text], textarea { width: 100%; padding: 10px 11px; font: 400 12.5px 'IBM Plex Mono', monospace; border: 1px solid var(--cfg-border); background: var(--cfg-field); color: var(--cfg-ink); outline: none; }
+  input[type=text]:focus, textarea:focus { border-color: #A34A24; }
+  textarea { resize: vertical; min-height: 170px; line-height: 1.55; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .swatch { width: 34px; height: 34px; border: 1px solid var(--cfg-border); cursor: pointer; padding: 0; }
+  .swatch.on { outline: 2px solid #A34A24; outline-offset: 2px; }
+  input[type=color] { width: 44px; height: 34px; padding: 0; border: 1px solid var(--cfg-border); background: none; cursor: pointer; }
+  .seg { display: flex; }
+  .seg button { min-height: 40px; padding: 0 16px; cursor: pointer; background: none; border: 1px solid var(--cfg-border); color: var(--cfg-text2); font: 600 10px 'IBM Plex Mono', monospace; letter-spacing: .08em; }
+  .seg button + button { border-left: none; }
+  .seg button.on { background: var(--cfg-fill); color: var(--cfg-fill-fg); border-color: var(--cfg-fill); }
+  label.ck { display: flex; align-items: center; gap: 9px; font: 400 12.5px 'IBM Plex Mono', monospace; color: var(--cfg-body); cursor: pointer; min-height: 30px; }
+  label.ck input { accent-color: #A34A24; width: 16px; height: 16px; }
+  label.ck.dim { opacity: .45; }
+  .err { color: var(--cfg-danger); font: 500 11px 'IBM Plex Mono', monospace; margin: -6px 0 10px; }
+  .hint { font: 400 10.5px/1.6 'IBM Plex Mono', monospace; color: var(--cfg-text3); margin: 6px 0 12px; }
+  .preview { padding: 22px 28px 60px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .pv-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .pv-title { font: 600 11px 'IBM Plex Mono', monospace; letter-spacing: .14em; color: var(--cfg-text2); }
+  iframe { width: 100%; height: 780px; border: 1px solid var(--cfg-ink); background: #EDEAE3; display: block; }
+  pre { margin: 0; background: var(--cfg-code-bg); color: var(--cfg-code-fg); font: 400 11.5px/1.65 ui-monospace, 'SF Mono', Menlo, monospace; padding: 16px 18px; overflow-x: auto; white-space: pre; }
+  .snip-wrap { position: relative; }
+  .copy { position: absolute; top: 10px; right: 10px; cursor: pointer; background: var(--cfg-bg); border: none; color: var(--cfg-ink); padding: 9px 14px; font: 600 10px 'IBM Plex Mono', monospace; letter-spacing: .08em; }
+  .copy:hover { background: #A34A24; color: #F5F3EE; }
+  #log { background: var(--cfg-surface); border: 1px solid var(--cfg-border); font: 400 11.5px/1.7 ui-monospace, Menlo, monospace; color: var(--cfg-body); padding: 12px 14px; min-height: 54px; max-height: 150px; overflow: auto; }
+  #log .evt { color: #A34A24; font-weight: 600; }
+  #log .muted { color: var(--cfg-text3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wm">Wall Visualizer <em>[EMBED]</em></div>
+  <div class="tag">configure → preview → copy the snippet · no code changes per customer</div>
+  <div class="seg" id="themeSeg"><button data-th="light" class="on">LIGHT</button><button data-th="dim">DIM</button><button data-th="dark">DARK</button></div>
+</header>
+
+<div class="layout">
+  <div class="panel">
+
+    <div class="sec">BRAND</div>
+    <label class="f"><span>Name</span><input type="text" id="bName" value="Halstead &amp; Grey"></label>
+    <div class="row">
+      <label class="f" style="flex:1;margin:0;"><span>Badge (optional)</span><input type="text" id="bBadge" value="GALLERY"></label>
+      <label class="f" style="flex:1.4;margin:0;"><span>Google font (wordmark)</span><input type="text" id="bFont" value="Cormorant Garamond"></label>
+    </div>
+    <label class="f"><span>Logo URL (optional)</span><input type="text" id="bLogo" value="" placeholder="https://…/logo.svg"></label>
+    <span style="display:block;font:400 10.5px 'IBM Plex Mono',monospace;color:#5C564C;margin-bottom:4px;">Accent color</span>
+    <div class="row" id="accRow">
+      <button class="swatch" data-c="#A34A24" style="background:#A34A24" title="Rust"></button>
+      <button class="swatch on" data-c="#3F5E4E" style="background:#3F5E4E" title="Green"></button>
+      <button class="swatch" data-c="#1B1917" style="background:#1B1917" title="Ink"></button>
+      <button class="swatch" data-c="#26418B" style="background:#26418B" title="Cobalt"></button>
+      <input type="color" id="bAccent" value="#3F5E4E" title="Custom accent">
+    </div>
+
+    <div class="sec">CATALOG</div>
+    <div class="row" style="margin-bottom:8px;">
+      <span style="font:400 10.5px 'IBM Plex Mono',monospace;color:#5C564C;">Units</span>
+      <div class="seg" id="unitSeg"><button data-u="in">INCHES</button><button data-u="cm" class="on">CM</button></div>
+    </div>
+    <label class="f"><span>Catalog JSON — [{ id, title, src, widthIn/widthCm, heightIn/heightCm, price, url }]</span>
+      <textarea id="catJson" spellcheck="false">[
+  { "id": "a1", "title": "Delta, No. 4", "src": "images/art-horizon.jpg", "widthCm": 120, "heightCm": 120, "price": "€2.900" },
+  { "id": "a2", "title": "Slate Field", "src": "images/art-abstract.png", "widthCm": 100, "heightCm": 125, "price": "€2.400" },
+  { "id": "a3", "title": "Winter Pier", "src": "images/art-sample.png", "widthCm": 110, "heightCm": 150, "price": "€3.800" },
+  { "id": "a4", "title": "Study in Ochre", "src": "images/ph-1.svg", "widthCm": 90, "heightCm": 120, "price": "€1.900" }
+]</textarea>
+    </label>
+    <div class="err" id="catErr" hidden>Invalid JSON</div>
+    <div class="hint">Or host a JSON feed and set <b>catalogUrl</b> in the config — the widget fetches and appends it at load.</div>
+
+    <div class="sec">TIER &amp; FEATURES</div>
+    <div class="row">
+      <span style="font:400 10.5px 'IBM Plex Mono',monospace;color:#5C564C;">Tier</span>
+      <div class="seg" id="tierSeg"><button data-t="free">FREE</button><button data-t="pro" class="on">PRO</button></div>
+    </div>
+    <div class="hint" id="tierNote">PRO — clean export, unlimited catalog, Pro Studio, callbacks.</div>
+    <label class="ck"><input type="checkbox" id="fPro" checked> Pro Studio (light, frames, layers, export presets)</label>
+    <label class="ck"><input type="checkbox" id="fPrices" checked> Show prices</label>
+    <label class="ck"><input type="checkbox" id="fWalls" checked> Allow customers' own wall photos</label>
+    <label class="ck"><input type="checkbox" id="fContact"> Contact form section (full-page installs)</label>
+    <label class="ck"><input type="checkbox" id="fWm" checked> Watermark on exports</label>
+    <label class="f" style="margin-top:8px;"><span>Watermark text (year is appended)</span><input type="text" id="wmText" value="© Halstead &amp; Grey"></label>
+
+  </div>
+
+  <div class="preview">
+    <div class="pv-head">
+      <div class="pv-title">LIVE PREVIEW — exactly what visitors get on the customer's site</div>
+      <a id="fullLink" href="index.html" target="_blank" style="font:500 11px 'IBM Plex Mono',monospace;">open full-page version ↗</a>
+    </div>
+    <iframe id="pv" title="Widget preview" allow="web-share; clipboard-write"></iframe>
+
+    <div class="pv-title">COPY-PASTE EMBED SNIPPET — Squarespace / Shopify / Wix code block</div>
+    <div class="snip-wrap">
+      <button class="copy" id="copyBtn">COPY</button>
+      <pre id="snippet"></pre>
+    </div>
+
+    <div class="pv-title">CALLBACK EVENTS FROM THE PREVIEW</div>
+    <div id="log"><span class="muted">Try INQUIRE, COMPARE → KEEP THIS, or DOWNLOAD in the preview above.</span></div>
+  </div>
+</div>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var accent = '#3F5E4E', units = 'cm', tier = 'pro';
+
+  function b64url(json) {
+    return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function readCatalog() {
+    try {
+      var v = JSON.parse($('catJson').value);
+      $('catErr').hidden = true;
+      return Array.isArray(v) ? v : null;
+    } catch (e) { $('catErr').hidden = false; return null; }
+  }
+
+  function buildConfig(embed) {
+    var cat = readCatalog();
+    var cfg = {
+      brand: {
+        name: $('bName').value.trim() || 'Your Brand',
+        badge: $('bBadge').value.trim(),
+        logoUrl: $('bLogo').value.trim(),
+        font: $('bFont').value.trim(),
+        accentColor: accent
+      },
+      units: units,
+      tier: tier,
+      features: {
+        proMode: tier === 'pro' && $('fPro').checked,
+        prices: $('fPrices').checked,
+        customWalls: $('fWalls').checked,
+        contactForm: $('fContact').checked,
+        watermark: tier === 'free' ? true : $('fWm').checked
+      },
+      watermarkText: $('wmText').value.trim(),
+      embed: !!embed
+    };
+    if (cat) cfg.catalog = cat;
+    return cfg;
+  }
+
+  function widgetUrl(embed, absolute) {
+    var base = absolute ? new URL('index.html', location.href).href : 'index.html';
+    return base + '#wvcfg=' + b64url(JSON.stringify(buildConfig(embed)));
+  }
+
+  function snippetText() {
+    return '<!-- Wall Visualizer widget -->\n' +
+      '<iframe src="' + widgetUrl(true, true) + '"\n' +
+      '        style="width:100%;height:900px;border:0;" loading="lazy"\n' +
+      '        allow="web-share; clipboard-write" title="Wall visualizer"><\/iframe>\n' +
+      '<scr' + 'ipt>\n' +
+      'window.addEventListener("message", function (e) {\n' +
+      '  var d = e.data || {};\n' +
+      '  if (d.source !== "wall-visualizer") return;\n' +
+      '  if (d.type === "keep")    { /* d.piece -> add to cart / save */ }\n' +
+      '  if (d.type === "inquire") { /* d.piece -> open your inquiry flow */ }\n' +
+      '  if (d.type === "export")  { /* d.blob  -> PNG Blob of the mockup */ }\n' +
+      '});\n' +
+      '</scr' + 'ipt>';
+  }
+
+  var pvSeq = 0;
+  function refresh() {
+    // cache-bust query param: hash-only changes don't reload an iframe
+    $('pv').src = 'index.html?v=' + (++pvSeq) + '#wvcfg=' + b64url(JSON.stringify(buildConfig(true)));
+    $('snippet').textContent = snippetText();
+    $('fullLink').href = widgetUrl(false, false);
+    var free = tier === 'free';
+    $('tierNote').textContent = free
+      ? 'FREE — watermark always on, catalog capped at 3 pieces, no Pro Studio.'
+      : 'PRO — clean export, unlimited catalog, Pro Studio, callbacks.';
+    $('fPro').disabled = free; if (free) $('fPro').checked = false;
+    $('fWm').disabled = free; if (free) $('fWm').checked = true;
+    $('fPro').closest('label').classList.toggle('dim', free);
+    $('fWm').closest('label').classList.toggle('dim', free);
+  }
+  var t;
+  function refreshSoon() { clearTimeout(t); t = setTimeout(refresh, 500); }
+
+  // wiring
+  ['bName', 'bBadge', 'bFont', 'bLogo', 'wmText', 'catJson'].forEach(function (id) { $(id).addEventListener('input', refreshSoon); });
+  ['fPro', 'fPrices', 'fWalls', 'fContact', 'fWm'].forEach(function (id) { $(id).addEventListener('change', refreshSoon); });
+  $('accRow').addEventListener('click', function (e) {
+    var b = e.target.closest('.swatch');
+    if (!b) return;
+    accent = b.getAttribute('data-c');
+    $('bAccent').value = accent;
+    Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (s) { s.classList.toggle('on', s === b); });
+    refreshSoon();
+  });
+  $('bAccent').addEventListener('input', function () {
+    accent = this.value;
+    Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (s) { s.classList.remove('on'); });
+    refreshSoon();
+  });
+  $('unitSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    units = b.getAttribute('data-u');
+    Array.prototype.forEach.call(this.children, function (c) { c.classList.toggle('on', c === b); });
+    refreshSoon();
+  });
+  $('tierSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    tier = b.getAttribute('data-t');
+    Array.prototype.forEach.call(this.children, function (c) { c.classList.toggle('on', c === b); });
+    refresh();
+  });
+  $('copyBtn').addEventListener('click', function () {
+    var btn = this;
+    (navigator.clipboard ? navigator.clipboard.writeText($('snippet').textContent) : Promise.reject())
+      .then(function () { btn.textContent = 'COPIED ✓'; setTimeout(function () { btn.textContent = 'COPY'; }, 1600); })
+      .catch(function () {
+        var r = document.createRange(); r.selectNodeContents($('snippet'));
+        var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = 'SELECT + ⌘C';
+      });
+  });
+
+  // callback log
+  var log = $('log'), firstEvt = true;
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d.source !== 'wall-visualizer') return;
+    if (firstEvt) { log.innerHTML = ''; firstEvt = false; }
+    var line = document.createElement('div');
+    var detail = d.type === 'keep' || d.type === 'inquire'
+      ? (d.piece ? '“' + d.piece.title + '” ' + (d.piece.price || '') : 'no piece')
+      : (d.blob ? Math.round(d.blob.size / 1024) + ' KB PNG · preset ' + (d.preset || 'web') : '');
+    line.innerHTML = '<span class="evt">' + d.type + '</span> — ' + detail;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  });
+
+  // ---- theme toggle (shell chrome only; the widget iframe manages its own theme) ----
+  function setTheme(t) {
+    if (t === 'light') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.classList.add('cfg-anim');
+    clearTimeout(setTheme._tm);
+    setTheme._tm = setTimeout(function () { document.documentElement.classList.remove('cfg-anim'); }, 260);
+    try { localStorage.setItem('aw_theme', t); } catch (e) {}
+    Array.prototype.forEach.call($('themeSeg').children, function (c) { c.classList.toggle('on', c.getAttribute('data-th') === t); });
+  }
+  $('themeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    setTheme(b.getAttribute('data-th'));
+  });
+  setTheme(document.documentElement.getAttribute('data-theme') || 'light');
+
+  refresh();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Cloudflare Pages equivalent of the [[headers]] block in netlify.toml.
+# Netlify ignores this file; Cloudflare ignores netlify.toml. Keep the two in step.
+
+/*
+  X-Frame-Options: SAMEORIGIN
