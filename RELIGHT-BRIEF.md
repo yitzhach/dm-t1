@@ -183,7 +183,18 @@ classical shader. The AI does exactly one job — estimate depth/normals — and
 
 That is a validation of this brief's architecture, and it lowers the bar considerably.
 
-### Their UI (from screenshots — worth copying the grammar)
+### Their UI (worth copying the grammar)
+
+Reference screenshots are committed in `docs/reference/` — read them directly, they are the source for
+this section:
+
+| File | Shows |
+|---|---|
+| `clipdrop-01-preset-and-light-tabs.png` | Full tab bar with Preset selected; preset filmstrip; three light handles on canvas |
+| `clipdrop-02-light1-panel-selected.png` | Light 1 selected — per-light panel (Color / Power / Distance / delete / eye); selected handle shows a halo ring |
+| `clipdrop-03-light3-panel.png` | Light 3 selected — same panel, different slider values |
+| `clipdrop-04-light2-moved-onto-head.png` | Light 2 dragged onto the subject's head — **compare the face shading to the other three frames; it barely changes** |
+
 - Bottom tab bar: **Preset | Ambient | Light 1 | Light 2 | Light 3 | + Light**
 - Per-light panel: **Color** (swatch → picker), **Power** slider, **Distance** slider, delete (trash), show/hide (eye)
 - Light handles dragged directly on the canvas as colored dots; selected light gets a halo ring
@@ -317,6 +328,8 @@ Planckian locus · ACES tonemapping · horizon mapping / relief mapping · ambie
 
 **Test assets already in the repo:** `images/art-abstract.png`, `images/art-horizon.jpg`,
 `images/art-sample.png`, `images/obj-bench.png`
+
+**Competitor UI screenshots:** `docs/reference/clipdrop-0*.png` (see §6)
 
 ---
 
