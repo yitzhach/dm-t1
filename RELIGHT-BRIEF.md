@@ -5,9 +5,71 @@ new chat, and attach or point at this whole file. Everything the new session nee
 goal, the existing codebase, the technical thesis, the competitive read, and the open decisions — is
 captured here so nothing has to be re-derived.
 
+**Start at §0** — it covers what to decide and what to gather before the first line of code.
+
 **Status:** pre-build. No relight code exists yet. Research and architecture only.
 **Repo:** `yitzhach/dm-t1` · **Branch:** `claude/photo-relighting-app-ge73k7`
 **Live deploy of the existing app:** https://crimson-art-4838.bobdylan2000.workers.dev
+
+---
+
+## 0. Before you start
+
+Read this first. It is short, and it closes the only real gaps in the rest of the document.
+
+### 0.1 Two product questions to answer up front
+
+The rest of this brief is purely technical — it never establishes what the thing *is* commercially. These
+two answers change the foundation, so settle them before any code is written.
+
+**Q1. Is this a personal tool or a product you sell?**
+A tool for the owner's own art photography needs no accounts, no billing, no onboarding, no multi-user
+anything. A product needs all of it, plus an export/licensing story. This decides how much scaffolding
+Phase 5 onward has to carry.
+
+**Q2. Is the relight engine a feature inside "See It On Your Wall," or a standalone app?**
+§8 #2 asks where the *code* lives, but this is the question underneath it. "Make art look better on a wall
+preview" and "a general-purpose relighting tool" are different products that happen to share a shader.
+Answering this answers #2 for free.
+
+> If these are still unanswered when the build session starts, the session should ask them before proposing
+> a phase plan — a plan built on the wrong answer to Q2 will need restructuring later.
+
+### 0.2 Gather before Phase 1 — the one genuine blocker
+
+**A flat-lit photograph of a painting with real physical relief.** Heavy impasto, visible brushwork, or at
+minimum a pronounced canvas weave. Shot straight-on, evenly lit, no glare, as high-resolution as available.
+
+This matters more than it sounds. Phase 1 extracts surface relief from high-frequency luminance variation.
+**If the test image has no physical relief in it, there is nothing to find, and correct code will look like
+broken code.** The existing `images/art-*.png` assets were made for wall previews, not surface tests, and
+may well be smooth digital work — do not assume they will exercise this.
+
+Get one good textured reference before judging Phase 1. Everything downstream is calibrated against it.
+
+**Also worth gathering:**
+- The `dc-runtime` source tree, if it exists anywhere. `support.js` is generated from it and cannot be
+  hand-edited (see §3), which constrains how a WebGL canvas mounts into the existing app. Knowing this on
+  day one is much cheaper than discovering it at Phase 5.
+- Optional: a second photo of the *same* painting with the light moved, as an early sanity check for the
+  photometric-stereo path in Phase 7.
+
+### 0.3 Do not try to resolve all of §8 before building
+
+Several open decisions are unanswerable in the abstract, because they depend on one empirical result:
+
+> **Does high-pass relief extraction look convincing on a real painting?**
+
+That is a Phase 0–1 question, cheap to answer, and it reorders everything after it. If brushstrokes come
+alive under a raking light, Tiers 0–2 are the whole product and Tier 3 is optional polish. If the effect is
+weak, Tier 3 moves to the front.
+
+| Decision | When |
+|---|---|
+| §8 #1, #2, #3, #4, #7 | **Settle up front** — they shape the repo, the stack, and the definition of done |
+| §8 #5, #6, #8 | **Defer until after Phase 1** — guessing at these now is wasted effort |
+
+Start building. Let the code answer what only code can answer.
 
 ---
 
@@ -21,7 +83,8 @@ captured here so nothing has to be re-derived.
 >
 > The hard constraint is that I want to lean on generative AI as little as possible — ideally not at all.
 > I've already done the research and architecture work; it's in `RELIGHT-BRIEF.md` in this repo. Read that
-> file first, in full, before responding.
+> file first, in full, before responding — **including §0, which lists two product questions to ask me if I
+> haven't already answered them, and flags which open decisions to defer rather than guess at.**
 >
 > There's an existing shipping app in this repo ("See It On Your Wall") that has the UI skeleton and a
 > naive 2D lighting model. The brief explains exactly where the new engine plugs into it.
@@ -278,6 +341,8 @@ that pays per generation and makes users wait, that's a real commercial position
 ---
 
 ## 8. Open decisions — resolve these in the new chat
+
+*See §0.3 for which of these to settle up front and which to defer until after Phase 1.*
 
 1. **Standalone bench first, or straight into the app?** Recommendation: build the relight module as an
    isolated test page loading `images/art-*.png` first, so surface response can be judged before touching
