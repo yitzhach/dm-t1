@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0d1b2a">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAACjUlEQVR42u3cQQ2AMBBE0WpAQmUgoTZI6qEyUbTVwIFkF97hC5jknaf1NSJzx3mVKu75qGr7sntpQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDfTPQX89oIEGGmiggQZaQAMtoIEGGmiggQYaaKCBFtBAC2iggQYaaKCBFtBAC2igBTTQQAMNNNBAC2igBTTQAhpooIEGGmig3RgADTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EAD7cYAaKCBBhoioIEW0EALaKCBBhpooIEW0EALaKAFNNBAAw000EALaKAFNNACGmiggQYaaKAFNNACGmgBDTTQQAMNNNBuDIAGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIF2YwA00EADLaCBFtBAC2iggQYaaKCBFtBAC2igBTTQQAMNNNBAC2igBTTQAhpooIEGGmigBTTQAhpoAQ000EADDTTQbgyABhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBdmMANNBAAy2ggRbQQAtooIEGGmiggRbQQAtooAU00EADDTTQQAtooAU00AIaaKCBBhpooAU00AIaaKCBBhpooIEGGmg3BkADDTTQQAMNNNBAv9wGPxwXGqO4sJkAAAAASUVORK5CYII=">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAACjUlEQVR42u3cQQ2AMBBE0WpAQmUgoTZI6qEyUbTVwIFkF97hC5jknaf1NSJzx3mVKu75qGr7sntpQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDfTPQX89oIEGGmiggQZaQAMtoIEGGmiggQYaaKCBFtBAC2iggQYaaKCBFtBAC2igBTTQQAMNNNBAC2igBTTQAhpooIEGGmig3RgADTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EADDTTQQAMNNNBAAw000EAD7cYAaKCBBhoioIEW0EALaKCBBhpooIEW0EALaKAFNNBAAw000EALaKAFNNACGmiggQYaaKAFNNACGmgBDTTQQAMNNNBuDIAGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIF2YwA00EADLaCBFtBAC2iggQYaaKCBFtBAC2igBTTQQAMNNNBAC2igBTTQAhpooIEGGmigBTTQAhpoAQ000EADDTTQbgyABhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBdmMANNBAAy2ggRbQQAtooIEGGmiggRbQQAtooAU00EADDTTQQAtooAU00AIaaKCBBhpooAU00AIaaKCBBhpooIEGGmg3BkADDTTQQAMNNNBAv9wGPxwXGqO4sJkAAAAASUVORK5CYII=">
 <title>Road Trip Rescue: Somerset to Chicago</title>
 <style>
   :root{
@@ -70,6 +72,13 @@
   }
   #pauseBtn.show{display:flex;}
   .hint{font-size:13px;color:var(--dim);margin-top:10px;}
+  #rotate{
+    position:absolute;inset:0;display:none;z-index:20;
+    align-items:center;justify-content:center;flex-direction:column;gap:10px;
+    background:var(--bg);color:var(--ink);text-align:center;padding:20px;font-size:19px;font-weight:700;
+  }
+  #rotate.show{display:flex;}
+  #rotate span{font-size:54px;}
 </style>
 </head>
 <body>
@@ -77,6 +86,7 @@
   <canvas id="cv"></canvas>
   <button id="pauseBtn">⏸</button>
   <div id="overlay"><div class="card" id="card"></div></div>
+  <div id="rotate"><span>&#128241;</span>Turn your phone upright to play<div class="hint">Road Trip Rescue is built tall, like the road ahead.</div></div>
 </div>
 <script>
 "use strict";
@@ -99,7 +109,13 @@ function resize(){
   scale = Math.min(w / VW, h / VH);
   offX = (w - VW * scale) / 2; offY = (h - VH * scale) / 2;
 }
-window.addEventListener('resize', resize);
+const rotateEl = document.getElementById('rotate');
+function checkOrientation(){
+  const landscape = window.innerWidth > window.innerHeight && window.innerHeight < 480;
+  rotateEl.classList.toggle('show', landscape);
+  if (landscape && G.state === 'play' && !G.paused) togglePause(true);
+}
+window.addEventListener('resize', () => { resize(); checkOrientation(); });
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 resize();
 
@@ -140,7 +156,7 @@ function loadSave(){
   try{ const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; }
 }
 function writeSave(){
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({leg:G.leg, score:G.score, best:G.best, mute:G.mute, learned:G.learned})); }catch(e){}
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({leg:G.leg, score:G.score, best:G.best, mute:G.mute, level:G.level, learned:G.learned})); }catch(e){}
 }
 
 /* ---------- content: the route ---------- */
@@ -217,6 +233,24 @@ function mathQ(diff){
   return { text: text + ' = ?', ans: ans, choices: shuffle(choices) };
 }
 
+/* ---------- reading question generator (maze) ---------- */
+function wordQ(leg){
+  // draw from words already seen on this trip, plus the next couple
+  const pool = WORDS.slice(0, Math.min(WORDS.length, Math.max(4, leg + 4)));
+  const target = pick(pool);
+  const others = shuffle(pool.filter(x => x.w !== target.w)).slice(0, 3).map(x => x.w);
+  return {
+    text: 'Which word means: ' + target.d + '?',
+    ans: target.w,
+    choices: shuffle([target.w].concat(others)),
+    isWord: true
+  };
+}
+function quizQ(diff, leg, n){
+  // alternate: math, math, reading, math, reading ...
+  return (n % 3 === 2) ? wordQ(leg) : mathQ(diff);
+}
+
 /* ---------- global game state ---------- */
 const G = {
   state: 'title',      // title | map | play | word | over
@@ -226,17 +260,24 @@ const G = {
   score: 0,
   best: 0,
   mute: false,
+  level: 0,          // 0 = auto, else forced 1..3
   learned: [],
   paused: false
 };
 (function initSave(){
   const s = loadSave();
-  if (s){ G.best = s.best || 0; G.mute = !!s.mute; G.savedLeg = s.leg || 0; G.savedScore = s.score || 0; G.learned = s.learned || []; }
+  if (s){ G.best = s.best || 0; G.mute = !!s.mute; G.level = s.level || 0; G.savedLeg = s.leg || 0; G.savedScore = s.score || 0; G.learned = s.learned || []; }
 })();
 
-function diffForLeg(leg){ return 1 + Math.floor(leg / 3); }
+function diffForLeg(leg){
+  if (G.level >= 1 && G.level <= 3) return G.level;
+  return 1 + Math.floor(leg / 3);
+}
+const LEVEL_NAMES = { 0:'Auto (gets harder)', 1:'Easy', 2:'Normal', 3:'Challenge' };
 function modeForLeg(leg){ return ['river','maze','blocks'][leg % 3]; }
 function wordForLeg(leg){ return WORDS[leg % WORDS.length]; }
+const SHORT_WORDS = WORDS.filter(x => x.w.length <= 6);
+function riverWord(leg){ return SHORT_WORDS[leg % SHORT_WORDS.length]; }
 
 /* ---------- overlay screens ---------- */
 const overlay = document.getElementById('overlay');
@@ -274,7 +315,7 @@ function titleScreen(){
     cont +
     '<button data-act="newgame">New Trip</button>' +
     '<button class="alt" data-act="help">How To Play</button>' +
-    '<button class="alt" data-act="mute">Sound: ' + (G.mute ? 'OFF' : 'ON') + '</button>' +
+    '<button class="alt" data-act="settings">&#9881;&#65039; Grown-Up Settings</button>' +
     (G.best ? '<p class="dim">Best score: ' + G.best + '</p>' : '')
   );
 }
@@ -287,6 +328,24 @@ function helpScreen(){
     '<p><b>&#129513; Block Blast</b><br>Drag a block onto the board. Fill a whole row or column to blast it away and reveal a letter of the next city.</p>' +
     '<p class="dim">You get 3 hearts on each leg of the trip. Lose them all and you just try that leg again — you never lose the trip.</p>' +
     '<button data-act="back">Back</button>'
+  );
+}
+
+function settingsScreen(){
+  const lvlBtn = (v, label, note) =>
+    '<button class="' + (G.level === v ? '' : 'alt') + '" data-act="setlevel" data-val="' + v + '">' +
+    (G.level === v ? '&#10003; ' : '') + label + '<br><span style="font-size:12px;opacity:.75">' + note + '</span></button>';
+  showOverlay(
+    '<h2>&#9881;&#65039; Grown-Up Settings</h2>' +
+    '<p class="dim">Math and reading level</p>' +
+    lvlBtn(0, 'Auto', 'starts easy, gets harder toward Chicago') +
+    lvlBtn(1, 'Easy', 'adding and subtracting to 12, 2 bees') +
+    lvlBtn(2, 'Normal', 'to 40, plus 2x 3x 4x 5x 10x tables') +
+    lvlBtn(3, 'Challenge', 'bigger numbers, all tables, division') +
+    '<button class="alt" data-act="mute">Sound: ' + (G.mute ? 'OFF' : 'ON') + '</button>' +
+    '<button class="alt" data-act="wipe">Erase Saved Trip</button>' +
+    '<button data-act="back">Done</button>' +
+    '<p class="hint">Tip: on iPhone, tap Share &#8594; Add to Home Screen to play full screen with no address bar.</p>'
   );
 }
 
@@ -311,7 +370,12 @@ function mapScreen(){
     '<span class="tag">Score ' + G.score + '</span></p>' +
     '<p><b>' + names[mode] + '</b></p>' +
     '<button data-act="startleg">Drive!</button>' +
+    (G.learned.length
+      ? '<p class="dim">Words learned so far</p><p>' +
+        G.learned.map(w => '<span class="tag">' + w + '</span>').join(' ') + '</p>'
+      : '') +
     '<button class="alt" data-act="help">How To Play</button>' +
+    '<button class="alt" data-act="settings">&#9881;&#65039; Grown-Up Settings</button>' +
     '<button class="alt" data-act="title">Main Menu</button>'
   );
 }
@@ -399,6 +463,7 @@ function togglePause(on){
       '<p>Hearts: ' + heartsText(G.lives) + '<br>Score: ' + G.score + '</p>' +
       '<button data-act="resume">Keep Playing</button>' +
       '<button class="alt" data-act="mute">Sound: ' + (G.mute ? 'OFF' : 'ON') + '</button>' +
+      '<button class="alt" data-act="help">How To Play</button>' +
       '<button class="alt" data-act="restartleg">Restart This Leg</button>' +
       '<button class="alt" data-act="tomap">Quit To Map</button>'
     );
@@ -411,14 +476,26 @@ function handleAction(act, val){
       G.leg = 0; G.score = 0; G.learned = []; G.savedLeg = 0; writeSave(); mapScreen(); break;
     case 'continue':
       G.leg = G.savedLeg; G.score = G.savedScore || 0; mapScreen(); break;
-    case 'help': helpScreen(); break;
-    case 'back': (G.state === 'title') ? titleScreen() : mapScreen(); break;
+    case 'help': G.helpFrom = G.paused ? 'pause' : G.state; helpScreen(); break;
+    case 'settings': G.settingsFrom = G.state; settingsScreen(); break;
+    case 'setlevel': G.level = parseInt(val, 10) || 0; writeSave(); settingsScreen(); break;
+    case 'wipe':
+      try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+      G.savedLeg = 0; G.savedScore = 0; G.learned = []; G.best = 0; writeSave();
+      titleScreen(); break;
+    case 'back':
+      if (G.paused) togglePause(true);
+      else if (G.state === 'title') titleScreen();
+      else mapScreen();
+      break;
     case 'title': titleScreen(); break;
     case 'tomap': mapScreen(); break;
     case 'startleg': case 'restartleg': startLeg(); break;
     case 'resume': G.paused = false; hideOverlay(); break;
     case 'mute': G.mute = !G.mute; writeSave();
-      if (G.state === 'title') titleScreen(); else if (G.paused) togglePause(true); break;
+      if (G.paused) togglePause(true);
+      else if (G.state === 'title' || G.state === 'map') settingsScreen();
+      break;
     case 'wordans': wordResult(val === wordScreen.answer); break;
   }
 }
@@ -464,6 +541,18 @@ function emoji(ch, x, y, size){
   ctx.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
   ctx.fillText(ch, x, y);
 }
+function wrapText(str, maxW, size){
+  ctx.font = '700 ' + size + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  const words = str.split(' '), lines = [];
+  let line = '';
+  for (const w of words){
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line){ lines.push(line); line = w; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
 function drawHUD(goalLabel, goalPct){
   ctx.fillStyle = '#0a1626';
   ctx.fillRect(0, 0, VW, 46);
@@ -483,7 +572,8 @@ function drawHUD(goalLabel, goalPct){
 function RiverGame(diff){
   const RH = 20;                       // pixel height of one river row
   const NROWS = Math.ceil(VH / RH) + 3;
-  const target = wordForLeg(G.leg).w.replace(/[^A-Z]/g, '');
+  const entry = riverWord(G.leg);
+  const target = entry.w.replace(/[^A-Z]/g, '');
   const st = {
     rows: [], scroll: 0, center: VW / 2, half: 95,
     px: VW / 2, py: VH - 90, speed: 92 + diff * 16,
@@ -542,6 +632,7 @@ function RiverGame(diff){
         st.rows.unshift(newRow());
         st.rows.pop();
       }
+      st.speed = Math.min(st.speed + dt * 2.2, 92 + diff * 16 + 42);
       // spawn timers (seconds)
       st.tL -= dt; st.tR -= dt; st.tF -= dt;
       let wantL = false, wantR = false, wantF = false;
@@ -627,7 +718,7 @@ function RiverGame(diff){
       drawHUD('River Run', st.idx / target.length);
       // word progress
       ctx.fillStyle = 'rgba(10,22,38,.82)';
-      ctx.fillRect(0, 46, VW, 66);
+      ctx.fillRect(0, 46, VW, 68);
       const cw = Math.min(34, (VW - 30) / target.length);
       const startX = VW / 2 - (target.length * cw) / 2;
       for (let i = 0; i < target.length; i++){
@@ -637,7 +728,10 @@ function RiverGame(diff){
         text(i < st.idx ? target[i] : (i === st.idx ? target[i] : '?'),
              x + cw / 2, 71, 18, i < st.idx ? '#08131f' : (i === st.idx ? '#ffd166' : '#7f96b0'));
       }
-      text('Spell it: grab the gold letter', VW / 2, 100, 12, '#9fb6d0');
+      const meaning = (st.idx >= target.length) ? 'Nice spelling!' : entry.d;
+      const mLines = wrapText(meaning, VW - 24, 11);
+      text(mLines[0], VW / 2, 96, 11, '#9fb6d0');
+      if (mLines.length > 1) text(mLines[1], VW / 2, 107, 11, '#9fb6d0');
       // fuel bar
       ctx.fillStyle = 'rgba(0,0,0,.45)'; roundRect(10, VH - 34, VW - 20, 20, 8); ctx.fill();
       ctx.fillStyle = st.fuel < 25 ? '#ff6b6b' : '#4cc9f0';
@@ -691,7 +785,7 @@ function MazeGame(diff){
   const free = (x, y) => y >= 0 && y < ROWS && x >= 0 && x < COLS && !walls[y][x];
 
   const st = {
-    q: mathQ(diff), pots: [], solved: 0, need: 5,
+    q: null, asked: 0, pots: [], solved: 0, need: 4,
     scared: 0, msg: '', msgT: 0, shake: 0, ready: 1.2,
     bear: null, bees: []
   };
@@ -699,15 +793,15 @@ function MazeGame(diff){
   function reset(){
     st.bear = mkEnt(start.x, start.y, 'left');
     st.bees = [];
-    const n = 2 + Math.min(2, diff - 1);
+    const n = (diff <= 1) ? 2 : 3;
     for (let i = 0; i < n; i++){
       const b = mkEnt(beeHome.x, beeHome.y, pick(['left','right','up','down']));
       b.delay = i * 2.2; b.isBee = true; st.bees.push(b);
     }
-    st.ready = 1.2;
+    st.ready = 1.6;
   }
   function newQuestion(){
-    st.q = mathQ(diff);
+    st.q = quizQ(diff, G.leg, st.asked++);
     const spots = shuffle(honeySpots.slice()).slice(0, 4);
     st.pots = spots.map((s, i) => ({ x:s.x, y:s.y, val: st.q.choices[i], gone:false }));
   }
@@ -812,10 +906,10 @@ function MazeGame(diff){
       if (st.shake > 0) st.shake -= dt;
       if (st.scared > 0) st.scared -= dt;
 
-      advance(st.bear, dt, 4.6, null);
+      advance(st.bear, dt, 4.8, null);
       if (G.state !== 'play') return;
 
-      const bSpeed = (st.scared > 0 ? 2.2 : 3.1 + diff * 0.35);
+      const bSpeed = (st.scared > 0 ? 2.0 : 2.55 + diff * 0.35);
       for (const b of st.bees){
         if (b.delay > 0){ b.delay -= dt; continue; }
         advance(b, dt, bSpeed, beeChooser);
@@ -842,10 +936,16 @@ function MazeGame(diff){
       ctx.save(); ctx.translate(sh, 0);
 
       // question banner
-      ctx.fillStyle = '#152b45'; roundRect(10, 52, VW - 20, 56, 12); ctx.fill();
-      text(st.q.text, VW / 2, 74, 24, '#ffd166');
-      text('Eat the honey pot with the answer  •  ' + st.solved + '/' + st.need,
-           VW / 2, 96, 12, '#9fb6d0');
+      ctx.fillStyle = '#152b45'; roundRect(10, 50, VW - 20, 62, 12); ctx.fill();
+      if (st.q.isWord){
+        const lines = wrapText(st.q.text, VW - 40, 14);
+        for (let i = 0; i < lines.length && i < 3; i++)
+          text(lines[i], VW / 2, 64 + i * 17, 14, '#ffd166');
+      } else {
+        text(st.q.text, VW / 2, 74, 24, '#ffd166');
+      }
+      text((st.q.isWord ? 'Eat the honey pot with that word' : 'Eat the honey pot with the answer')
+           + '  •  ' + st.solved + '/' + st.need, VW / 2, 104, 11, '#9fb6d0');
 
       // maze
       for (let y = 0; y < ROWS; y++){
@@ -865,10 +965,13 @@ function MazeGame(diff){
       for (const p of st.pots){
         if (p.gone) continue;
         const cx = OX + (p.x + .5) * CELL, cy = OY + (p.y + .5) * CELL;
-        emoji('🍯', cx, cy - 1, 20);
-        ctx.fillStyle = 'rgba(8,19,31,.85)';
-        roundRect(cx - 13, cy + 6, 26, 14, 6); ctx.fill();
-        text(String(p.val), cx, cy + 13, 12, '#ffd166');
+        emoji('\u{1F36F}', cx, cy - 2, 20);
+        const label = String(p.val), fs = st.q.isWord ? 9 : 12;
+        ctx.font = '700 ' + fs + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+        const lw = Math.max(24, ctx.measureText(label).width + 8);
+        ctx.fillStyle = 'rgba(8,19,31,.92)';
+        roundRect(cx - lw / 2, cy + 5, lw, 14, 6); ctx.fill();
+        text(label, cx, cy + 12, fs, '#ffd166');
       }
       for (const b of st.bees){
         if (b.delay > 0) continue;
@@ -1130,6 +1233,7 @@ function frame(now){
 requestAnimationFrame(frame);
 
 titleScreen();
+checkOrientation();
 </script>
 </body>
 </html>
