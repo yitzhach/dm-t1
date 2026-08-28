@@ -1500,11 +1500,12 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 let VW = 0, VH = 0, DPR = 1;
 
 function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1);
+  DPR = Math.min(QUALITY.dpr, window.devicePixelRatio || 1);
   VW = Math.floor(cv.clientWidth); VH = Math.floor(cv.clientHeight);
   cv.width = Math.floor(VW * DPR); cv.height = Math.floor(VH * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.imageSmoothingEnabled = true;
+  GFX.vigKey = GFX.skyKey = GFX.hazeKey = '';
 }
 addEventListener('resize', () => setTimeout(resize, 60));
 addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -1527,6 +1528,84 @@ const groundTile = (() => {
   return c;
 })();
 let groundPat = null;
+
+/* Painting a full screen of gradient every frame is what makes a phone
+   warm. These caches turn the expensive parts into a single blit, and
+   QUALITY quietly steps the ground detail down on a slower device. */
+const QUALITY = { dpr: 2, detail: 1, acc: 0, n: 0, cool: 120 };
+const GFX = { vig: null, vigKey: '', sky: null, skyKey: '', haze: null, hazeKey: '', glow: new Map(), clearing: null };
+
+function tbucket(k) { return Math.round(k * 10) / 10; }
+
+// A full-screen image is cheapest when it is stored at the size it will be
+// painted, so these caches live in device pixels and are blitted 1:1.
+function blitFull(c) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(c, 0, 0);
+  ctx.restore();
+}
+
+function vignetteFor(k) {
+  const key = VW + 'x' + VH + ':' + DPR + ':' + tbucket(k);
+  if (GFX.vigKey === key) return GFX.vig;
+  const c = GFX.vig || document.createElement('canvas');
+  c.width = Math.max(1, Math.round(VW * DPR)); c.height = Math.max(1, Math.round(VH * DPR));
+  const x = c.getContext('2d');
+  x.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = x.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .38, VW / 2, VH / 2, Math.max(VW, VH) * .72);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(4,8,6,${(0.38 + k * .22).toFixed(2)})`);
+  x.fillStyle = g; x.fillRect(0, 0, VW, VH);
+  GFX.vig = c; GFX.vigKey = key;
+  return c;
+}
+
+// Sky and ground are the same picture every frame until the light or the
+// screen changes, so draw them once and stamp the result.
+function backdropFor(k) {
+  const key = VW + 'x' + VH + ':' + DPR + ':' + tbucket(k);
+  if (GFX.skyKey === key) return GFX.sky;
+  const c = GFX.sky || document.createElement('canvas');
+  c.width = Math.max(1, Math.round(VW * DPR)); c.height = Math.max(1, Math.round(VH * DPR));
+  const x = c.getContext('2d'), C = timeColors(k), hz = VH * 0.46;
+  x.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = x.createLinearGradient(0, 0, 0, hz);
+  g.addColorStop(0, C.skyTop); g.addColorStop(1, C.skyBot);
+  x.fillStyle = g; x.fillRect(0, 0, VW, hz + 2);
+  const gg = x.createLinearGradient(0, hz, 0, VH);
+  gg.addColorStop(0, C.ground2); gg.addColorStop(.35, C.ground); gg.addColorStop(1, C.ground2);
+  x.fillStyle = gg; x.fillRect(0, hz, VW, VH - hz);
+  GFX.sky = c; GFX.skyKey = key;
+  return c;
+}
+
+function hazeFor(k, hz) {
+  const key = VH + ':' + tbucket(k) + ':' + Math.round(hz);
+  if (GFX.hazeKey === key) return GFX.haze;
+  const g = ctx.createLinearGradient(0, hz - VH * .10, 0, hz + VH * .26);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.30, timeColors(k).haze); g.addColorStop(1, 'rgba(0,0,0,0)');
+  GFX.haze = g; GFX.hazeKey = key;
+  return g;
+}
+
+// One firelight gradient per size/strength, drawn around the origin so it
+// can simply be translated into place.
+function glowFor(rad, strength) {
+  const key = Math.round(rad / 12) + ':' + Math.round(strength * 40);
+  let g = GFX.glow.get(key);
+  if (!g) {
+    const r = Math.max(8, Math.round(rad / 12) * 12);
+    const c = document.createElement('canvas');
+    c.width = c.height = Math.ceil(r * 2);
+    const x = c.getContext('2d');
+    const grd = x.createRadialGradient(r, r, 6, r, r, r);
+    grd.addColorStop(0, `rgba(255,190,110,${strength.toFixed(3)})`);
+    grd.addColorStop(1, 'rgba(255,150,60,0)');
+    x.fillStyle = grd; x.fillRect(0, 0, r * 2, r * 2);
+    g = c; GFX.glow.set(key, c);
+    if (GFX.glow.size > 40) GFX.glow.clear();
+  }
+  return g;
+}
 
 // colours of the sky and the light, from bright noon to deep night
 function timeColors(k) {
@@ -1553,7 +1632,6 @@ function shadowUnder(x, y, rx, ry, alpha) {
    ================================================================== */
 function drawTop() {
   const cam = G.cam, sc = clamp(Math.min(VW, VH) / 360, .75, 1.7);
-  const C = timeColors(G.time.k);
   ctx.save();
   ctx.translate(VW / 2, VH / 2); ctx.scale(sc, sc);
   const shake = G.cam.shake;
@@ -1564,25 +1642,32 @@ function drawTop() {
 
   // floor
   if (!groundPat) groundPat = ctx.createPattern(groundTile, 'repeat');
+  // paint only the ground the camera can see, plus a tile of slack
   ctx.fillStyle = groundPat;
-  ctx.save(); ctx.translate(x0 - (x0 % 128), y0 - (y0 % 128));
-  ctx.fillRect(0, 0, vw + 300, vh + 300); ctx.restore();
-  ctx.fillStyle = C.ground; ctx.globalAlpha = .35; ctx.fillRect(x0, y0, vw + 160, vh + 160); ctx.globalAlpha = 1;
+  const px = Math.floor(x0 / 128) * 128, py = Math.floor(y0 / 128) * 128;
+  ctx.save(); ctx.translate(px, py);
+  ctx.fillRect(0, 0, (x1 - px) + 128, (y1 - py) + 128); ctx.restore();
 
-  // a paler clearing around the den
-  const cg = ctx.createRadialGradient(G.den.x, G.den.y, 60, G.den.x, G.den.y, 420);
-  cg.addColorStop(0, 'rgba(120,150,80,.30)'); cg.addColorStop(1, 'rgba(120,150,80,0)');
-  ctx.fillStyle = cg; ctx.fillRect(G.den.x - 430, G.den.y - 430, 860, 860);
+  // a paler clearing around the den — painted once, then stamped
+  if (!GFX.clearing) {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const cx2 = c.getContext('2d');
+    const cg = cx2.createRadialGradient(128, 128, 18, 128, 128, 125);
+    cg.addColorStop(0, 'rgba(120,150,80,.30)'); cg.addColorStop(1, 'rgba(120,150,80,0)');
+    cx2.fillStyle = cg; cx2.fillRect(0, 0, 256, 256);
+    GFX.clearing = c;
+  }
+  ctx.drawImage(GFX.clearing, G.den.x - 430, G.den.y - 430, 860, 860);
 
   // the stream along the north edge
   if (y0 < G.water.y1 + 40) {
     const g = ctx.createLinearGradient(0, G.water.y0 - 20, 0, G.water.y1 + 20);
     g.addColorStop(0, '#2c5a6b'); g.addColorStop(.5, '#3d87a0'); g.addColorStop(1, '#2c5a6b');
-    ctx.fillStyle = g; ctx.fillRect(x0, G.water.y0, vw + 200, G.water.y1 - G.water.y0);
+    ctx.fillStyle = g; ctx.fillRect(x0, G.water.y0, x1 - x0, G.water.y1 - G.water.y0);
     ctx.strokeStyle = 'rgba(200,235,245,.35)'; ctx.lineWidth = 2;
     for (let i = 0; i < 12; i++) {
       const wy = G.water.y0 + 18 + (i * 11) % (G.water.y1 - G.water.y0 - 26);
-      const wx = x0 + ((i * 173 + G.t * 26) % (vw + 200));
+      const wx = x0 + ((i * 173 + G.t * 26) % (x1 - x0));
       ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 14, wy - 4, wx + 28, wy); ctx.stroke();
     }
   }
@@ -1591,10 +1676,8 @@ function drawTop() {
   ctx.globalCompositeOperation = 'lighter';
   for (const f of fires()) {
     const rad = fireRadius(f) * (0.9 + 0.06 * Math.sin(G.t * 7));
-    const g = ctx.createRadialGradient(f.x, f.y, 8, f.x, f.y, rad);
-    const s = 0.10 + G.time.k * 0.30;
-    g.addColorStop(0, `rgba(255,190,110,${s})`); g.addColorStop(1, 'rgba(255,150,60,0)');
-    ctx.fillStyle = g; ctx.fillRect(f.x - rad, f.y - rad, rad * 2, rad * 2);
+    const g = glowFor(rad, 0.10 + G.time.k * 0.30);
+    ctx.drawImage(g, f.x - g.width / 2, f.y - g.height / 2);
   }
   ctx.globalCompositeOperation = 'source-over';
 
@@ -1624,11 +1707,11 @@ function drawTop() {
 
   drawFx(false);
 
-  // night
+  // night, multiplied over the visible ground only
   if (G.time.k > 0.02) {
     ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = `rgba(${Math.round(lerp(255, 46, G.time.k))},${Math.round(lerp(255, 58, G.time.k))},${Math.round(lerp(255, 116, G.time.k))},1)`;
-    ctx.fillRect(x0, y0, vw + 200, vh + 200);
+    ctx.fillStyle = `rgb(${Math.round(lerp(255, 46, G.time.k))},${Math.round(lerp(255, 58, G.time.k))},${Math.round(lerp(255, 116, G.time.k))})`;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     ctx.globalCompositeOperation = 'source-over';
   }
   ctx.restore();
@@ -1734,12 +1817,10 @@ function fpProject(wx, wy) {
 
 function drawFP() {
   fpSetup();
-  const C = timeColors(G.time.k), hz = FP.horizon;
+  const hz = FP.horizon;
 
-  // --- sky ---
-  const g = ctx.createLinearGradient(0, 0, 0, hz);
-  g.addColorStop(0, C.skyTop); g.addColorStop(1, C.skyBot);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, hz + 2);
+  // --- sky and ground, stamped from a cached backdrop ---
+  blitFull(backdropFor(G.time.k));
 
   // stars and the moon after dark
   if (G.time.k > .35) {
@@ -1774,11 +1855,6 @@ function drawFP() {
   }
   ctx.lineTo(VW, hz + 2); ctx.closePath(); ctx.fill();
 
-  // --- ground ---
-  const gg = ctx.createLinearGradient(0, hz, 0, VH);
-  gg.addColorStop(0, C.ground2); gg.addColorStop(.35, C.ground); gg.addColorStop(1, C.ground2);
-  ctx.fillStyle = gg; ctx.fillRect(0, hz, VW, VH - hz);
-
   // --- the stream, drawn as a strip of the ground plane ---
   if (Math.abs(G.bear.y - G.water.y1) < FP.far) {
     for (let x = -1500; x < 1500; x += 120) {
@@ -1793,8 +1869,9 @@ function drawFP() {
   }
 
   // --- grass tufts on a fixed world grid, so the ground moves with you ---
-  const cell = 62, gx0 = Math.floor((G.bear.x - 620) / cell), gx1 = Math.ceil((G.bear.x + 620) / cell);
-  const gy0 = Math.floor((G.bear.y - 620) / cell), gy1 = Math.ceil((G.bear.y + 620) / cell);
+  const cell = 62 / QUALITY.detail, reach = 620 * QUALITY.detail;
+  const gx0 = Math.floor((G.bear.x - reach) / cell), gx1 = Math.ceil((G.bear.x + reach) / cell);
+  const gy0 = Math.floor((G.bear.y - reach) / cell), gy1 = Math.ceil((G.bear.y + reach) / cell);
   const tuft = SPR.grass_side, fern = SPR.fern_side;
   for (let gx = gx0; gx <= gx1; gx++) {
     for (let gy = gy0; gy <= gy1; gy++) {
@@ -1803,7 +1880,7 @@ function drawFP() {
       const wx = (gx + h1) * cell, wy = (gy + h2) * cell;
       if (wy < G.water.y1 + 20) continue;
       const p = fpProject(wx, wy);
-      if (!p || p.f > 560 || p.sx < -120 || p.sx > VW + 120) continue;
+      if (!p || p.f > 560 * QUALITY.detail || p.sx < -120 || p.sx > VW + 120) continue;
       const s = h2 > .5 ? fern : tuft;
       const hgt = s.h * p.k, wid = s.w * p.k;
       ctx.globalAlpha = clamp(1.2 - p.f / 560, .18, 1);
@@ -1811,14 +1888,14 @@ function drawFP() {
     }
   }
   // leaf litter right under your nose
-  const lc = 26;
-  for (let gx = Math.floor((G.bear.x - 190) / lc); gx <= Math.ceil((G.bear.x + 190) / lc); gx++) {
-    for (let gy = Math.floor((G.bear.y - 190) / lc); gy <= Math.ceil((G.bear.y + 190) / lc); gy++) {
+  const lc = 26 / QUALITY.detail, lr = 190 * QUALITY.detail;
+  for (let gx = Math.floor((G.bear.x - lr) / lc); gx <= Math.ceil((G.bear.x + lr) / lc); gx++) {
+    for (let gy = Math.floor((G.bear.y - lr) / lc); gy <= Math.ceil((G.bear.y + lr) / lc); gy++) {
       const h1 = hashRnd(gx * 4.77 + gy * 21.31), h2 = hashRnd(gx * 8.13 + gy * 3.97);
       if (h1 > .55) continue;
       const p = fpProject((gx + h1) * lc, (gy + h2) * lc);
-      if (!p || p.f > 190 || p.sx < -30 || p.sx > VW + 30) continue;
-      ctx.globalAlpha = clamp(1 - p.f / 190, .1, .7);
+      if (!p || p.f > lr || p.sx < -30 || p.sx > VW + 30) continue;
+      ctx.globalAlpha = clamp(1 - p.f / lr, .1, .7);
       ell(ctx, p.sx, p.sy, 5 * p.k, 2.4 * p.k, h2 > .5 ? '#6b8f43' : '#7a6034', h1 * 3);
     }
   }
@@ -1865,16 +1942,13 @@ function drawFP() {
     const p = fpProject(f.x, f.y);
     if (!p) continue;
     const rad = clamp(fireRadius(f) * p.k * .9, 30, VW);
-    const gr = ctx.createRadialGradient(p.sx, p.sy - 30 * p.k, 4, p.sx, p.sy - 30 * p.k, rad);
-    const s = .12 + G.time.k * .34;
-    gr.addColorStop(0, `rgba(255,190,110,${s})`); gr.addColorStop(1, 'rgba(255,150,60,0)');
-    ctx.fillStyle = gr; ctx.fillRect(p.sx - rad, p.sy - rad - 30 * p.k, rad * 2, rad * 2);
+    const g2 = glowFor(rad, .12 + G.time.k * .34);
+    ctx.drawImage(g2, p.sx - g2.width / 2, p.sy - 30 * p.k - g2.height / 2);
   }
   ctx.globalCompositeOperation = 'source-over';
 
-  const hg = ctx.createLinearGradient(0, hz - VH * .10, 0, hz + VH * .26);
-  hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(.30, C.haze); hg.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.globalAlpha = .42; ctx.fillStyle = hg; ctx.fillRect(0, hz - VH * .11, VW, VH * .38); ctx.globalAlpha = 1;
+  ctx.globalAlpha = .42; ctx.fillStyle = hazeFor(G.time.k, hz);
+  ctx.fillRect(0, hz - VH * .11, VW, VH * .38); ctx.globalAlpha = 1;
 
   drawCompassFP();
   drawFoeMarkers(1);
@@ -2133,9 +2207,7 @@ function drawVignette() {
     ctx.fillStyle = `rgba(200,40,30,${(b.hurtT * .35).toFixed(3)})`;
     ctx.fillRect(0, 0, VW, VH);
   }
-  const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .38, VW / 2, VH / 2, Math.max(VW, VH) * .72);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(4,8,6,${(0.38 + G.time.k * .22).toFixed(2)})`);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  blitFull(vignetteFor(G.time.k));
 }
 
 /* ==================================================================
@@ -2696,15 +2768,37 @@ function render() {
 let lastT = 0;
 function frame(now) {
   requestAnimationFrame(frame);          // queue the next one first: one bad
-  const dt = Math.min(0.05, (now - lastT) / 1000 || 0);   // frame must not stop the game
+  const raw = (now - lastT) || 0;        // frame must not stop the game
+  const dt = Math.min(0.05, raw / 1000);
   lastT = now;
   if (!G || !G.started) return;
+  autoQuality(raw);
   try {
     if (!G.paused && !G.over) update(dt);
     render();
     UI.tick();
   } catch (err) {
     console.error('frame error', err);
+  }
+}
+
+// If frames are coming in slowly, thin out the ground detail and drop the
+// backing store a notch. Phones vary wildly; the game should not.
+function autoQuality(ms) {
+  if (!ms || ms > 400) return;            // ignore stalls (tab switches, dialogs)
+  const q = QUALITY;
+  q.acc += ms; q.n++;
+  q.cool = Math.max(0, q.cool - 1);
+  if (q.n < 60) return;
+  const avg = q.acc / q.n;
+  q.acc = 0; q.n = 0;
+  if (q.cool) return;
+  if (avg > 27 && q.detail > 0.45) {          // under ~37fps: thin the detail
+    q.detail = 0.55; q.dpr = 1.5; q.cool = 180; resize();
+  } else if (avg > 27 && q.dpr > 1.1) {       // still slow: drop the backing store
+    q.dpr = 1; q.cool = 180; resize();
+  } else if (avg < 18.5 && q.detail < 1) {    // keeping up with vsync: restore
+    q.detail = 1; q.dpr = 2; q.cool = 300; resize();
   }
 }
 
