@@ -1,0 +1,2800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bear of the Deepwood — Level 1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="description" content="Guard your den, your cubs and your berry pile. Build, craft, roar, and learn a few words along the way.">
+<meta name="theme-color" content="#12200f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Deepwood">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* ------------------------------------------------------------------
+   Bear of the Deepwood — a single-file game.
+   Everything (art, sound, save data) is generated in the browser, so
+   this page runs from a web server, from a file:// path, or from an
+   iPhone home-screen icon with no network at all.
+   ------------------------------------------------------------------ */
+:root{
+  --bark:#2a1d14; --bark2:#3a291c; --moss:#4d7c3a; --moss2:#6ea84c;
+  --sun:#f2c14e; --ember:#ff8b3d; --sky:#8fc0e0; --bone:#f4ecdd;
+  --berry:#c2416b; --stone:#9aa3a8; --fish:#7fc6d9; --danger:#e2503f;
+  --panel:rgba(20,26,17,.82); --panel2:rgba(30,38,25,.94);
+  --edge:rgba(244,236,221,.18); --ui: clamp(13px, 3.4vw, 17px);
+  --safeT:env(safe-area-inset-top,0px); --safeB:env(safe-area-inset-bottom,0px);
+  --safeL:env(safe-area-inset-left,0px); --safeR:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0d150c;overscroll-behavior:none}
+body{
+  font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  color:var(--bone); -webkit-user-select:none; user-select:none; touch-action:none;
+  font-size:var(--ui); line-height:1.35;
+}
+#app{position:fixed;inset:0;overflow:hidden}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* ---------- generic chrome ---------- */
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn{
+  -webkit-appearance:none;appearance:none;border:1px solid var(--edge);background:var(--panel2);color:var(--bone);
+  font:inherit;font-weight:700;border-radius:14px;padding:11px 16px;cursor:pointer;touch-action:manipulation;
+}
+.btn:active{transform:translateY(1px);filter:brightness(1.15)}
+.btn.primary{background:linear-gradient(180deg,#6ea84c,#4d7c3a);border-color:#8fd06a;color:#0f1a0c}
+.btn.warn{background:linear-gradient(180deg,#e2735f,#b8412f);border-color:#ffb3a3}
+.btn:disabled{opacity:.45}
+.hidden{display:none !important}
+.center{display:flex;align-items:center;justify-content:center}
+
+/* ---------- HUD ---------- */
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud > *{pointer-events:auto}
+
+#topbar{
+  position:absolute;left:calc(8px + var(--safeL));top:calc(8px + var(--safeT));
+  display:flex;gap:6px;align-items:center;padding:6px 8px;font-size:.84em;
+}
+#resbar{
+  position:absolute;left:calc(8px + var(--safeL));top:calc(58px + var(--safeT));
+  display:flex;gap:5px;align-items:center;padding:5px 7px;font-size:.84em;
+}
+.stat{display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.28);white-space:nowrap}
+.stat b{font-variant-numeric:tabular-nums;font-weight:800}
+.bar{width:70px;height:9px;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+.bar > i{display:block;height:100%;width:100%;transition:width .18s linear}
+#hpFill{background:linear-gradient(90deg,#e2503f,#ff8f7a)}
+#stFill{background:linear-gradient(90deg,#4aa3d6,#9fdcff)}
+
+#topright{position:absolute;right:calc(8px + var(--safeR));top:calc(8px + var(--safeT));display:flex;gap:7px}
+.iconbtn{width:48px;height:48px;border-radius:14px;font-size:20px;display:flex;align-items:center;justify-content:center;padding:0}
+.iconbtn small{position:absolute;bottom:3px;font-size:9px;font-weight:800;opacity:.75;letter-spacing:.02em}
+.iconbtn{position:relative}
+
+#questbox{
+  position:absolute;left:50%;transform:translateX(-50%);top:calc(102px + var(--safeT));
+  width:min(92vw,540px);padding:7px 13px;text-align:center;font-size:.88em;
+}
+@media (orientation:landscape) and (max-height:520px){
+  #resbar{left:auto;right:calc(118px + var(--safeR));top:calc(8px + var(--safeT))}
+  #questbox{top:calc(58px + var(--safeT));width:min(60vw,540px)}
+  #toasts{top:calc(112px + var(--safeT))}
+}
+#questbox .qlabel{font-size:.72em;letter-spacing:.14em;text-transform:uppercase;opacity:.65;font-weight:800}
+#questbox .qtext{font-weight:700}
+#questbox .qhint{font-size:.82em;opacity:.75;margin-top:2px}
+
+#toasts{position:absolute;left:50%;transform:translateX(-50%);top:calc(168px + var(--safeT));display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(92vw,620px)}
+.toast{padding:8px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--edge);font-weight:700;animation:pop .28s ease-out;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.toast.good{border-color:#8fd06a}.toast.bad{border-color:#ff9d8c}.toast.info{border-color:#9fdcff}
+@keyframes pop{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ---------- controls ---------- */
+#stick{position:absolute;left:calc(16px + var(--safeL));bottom:calc(18px + var(--safeB));width:132px;height:132px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(244,236,221,.09),rgba(244,236,221,.03) 65%,transparent 72%);
+  border:1px solid rgba(244,236,221,.16);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#f4ecdd,#b9ae99);box-shadow:0 4px 12px rgba(0,0,0,.45);pointer-events:none}
+#stick.idle{opacity:.55}
+
+#actions{position:absolute;right:calc(10px + var(--safeR));bottom:calc(12px + var(--safeB));
+  width:246px;height:246px;pointer-events:none}
+.abtn{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:0;padding:0;font-size:10px;font-weight:800;letter-spacing:.02em;overflow:hidden;pointer-events:auto;
+  box-shadow:0 5px 16px rgba(0,0,0,.4)}
+.abtn .em{font-size:22px;line-height:1.05}
+#btnSwat{right:0;bottom:0;width:94px;height:94px;font-size:12px}
+#btnSwat .em{font-size:32px}
+#btnAct{right:100px;bottom:6px;width:76px;height:76px;font-size:11px}
+#btnAct .em{font-size:26px}
+#btnRoar{right:8px;bottom:102px;width:70px;height:70px}
+#btnSling{right:88px;bottom:92px;width:66px;height:66px}
+#btnBuild{right:16px;bottom:178px;width:62px;height:62px}
+.abtn .cd{position:absolute;inset:0;background:rgba(0,0,0,.55);transform-origin:bottom;pointer-events:none}
+.abtn.swat{background:linear-gradient(180deg,#8a5a3a,#5d3a24);border-color:#c08a5e}
+.abtn.roar{background:linear-gradient(180deg,#a8752c,#6d4715);border-color:#f2c14e}
+.abtn.sling{background:linear-gradient(180deg,#4b7a86,#2c5059);border-color:#7fc6d9}
+.abtn.act{background:linear-gradient(180deg,#5b8a3f,#39602a);border-color:#8fd06a}
+.abtn.build{background:linear-gradient(180deg,#6a5b8a,#443a5d);border-color:#b7a6e0}
+
+#lookzone{position:absolute;right:0;top:0;width:52%;height:100%;pointer-events:auto;touch-action:none}
+
+/* ---------- build sheet ---------- */
+#sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));
+  width:min(96vw,720px);padding:11px;display:flex;flex-direction:column;gap:9px;background:var(--panel2)}
+#sheetCards{display:flex;gap:9px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.card{min-width:132px;flex:0 0 auto;border:1px solid var(--edge);border-radius:12px;padding:9px;background:rgba(0,0,0,.3);text-align:left}
+.card.sel{border-color:#8fd06a;background:rgba(110,168,76,.22)}
+.card.cant{opacity:.5}
+.card .cname{font-weight:800;display:flex;gap:6px;align-items:center}
+.card .ccost{font-size:.8em;opacity:.85;margin-top:3px}
+.card .cdesc{font-size:.78em;opacity:.7;margin-top:3px;line-height:1.25}
+#sheetRow{display:flex;gap:9px;align-items:center;justify-content:space-between}
+
+/* ---------- dialogue ---------- */
+#dlg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));width:min(96vw,760px);
+  padding:12px;display:flex;gap:11px;background:var(--panel2);align-items:flex-start}
+#dlgPort{width:78px;height:78px;flex:0 0 auto;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--edge)}
+#dlgBody{flex:1 1 auto;min-width:0}
+#dlgName{font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+#dlgTrust{font-size:.74em;font-weight:700;opacity:.85;display:flex;align-items:center;gap:5px}
+#dlgTrust .bar{width:56px;height:7px}
+#trustFill{background:linear-gradient(90deg,#c2416b,#f2c14e,#8fd06a)}
+#dlgText{margin:6px 0 9px;font-size:1.02em;line-height:1.42}
+#dlgText .w{color:#ffd98a;font-weight:800;border-bottom:2px dotted rgba(255,217,138,.75);cursor:pointer;padding:0 1px}
+#dlgText .w:active{background:rgba(255,217,138,.2)}
+#dlgChoices{display:flex;flex-direction:column;gap:6px}
+#dlgChoices .btn{text-align:left;padding:9px 13px;font-weight:600}
+#dlgRow{display:flex;justify-content:flex-end;gap:8px}
+
+/* ---------- overlays ---------- */
+.overlay{position:absolute;inset:0;background:rgba(8,14,7,.86);display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--safeT)) 16px calc(16px + var(--safeB));z-index:5;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.sheetbox{width:min(96vw,640px);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;padding:20px;background:var(--panel2);border:1px solid var(--edge);border-radius:18px}
+.sheetbox h1{margin:0 0 4px;font-size:clamp(24px,6.5vw,38px);letter-spacing:-.01em}
+.sheetbox h2{margin:16px 0 6px;font-size:1.05em;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+.sheetbox p{margin:8px 0}
+.sub{opacity:.75}
+.rowbtns{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.88em}
+.keys b{font-variant-numeric:tabular-nums}
+.wordlist{display:flex;flex-direction:column;gap:7px}
+.wordlist div{background:rgba(0,0,0,.28);border-radius:10px;padding:8px 11px}
+.wordlist b{color:#ffd98a}
+#wordCard{z-index:7}
+#wordCard .sheetbox{width:min(92vw,420px);text-align:center}
+#wordCard .wbig{font-size:clamp(28px,8vw,42px);font-weight:800;color:#ffd98a}
+#wordCard .wsay{opacity:.7;font-style:italic;margin-top:-2px}
+.tag{display:inline-block;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:.8em;font-weight:700;margin:0 4px 4px 0}
+.a2hs{margin-top:14px;font-size:.86em;opacity:.85;border-top:1px solid var(--edge);padding-top:10px}
+#fade{position:absolute;inset:0;background:#05090a;opacity:0;pointer-events:none;transition:opacity .6s ease;z-index:6}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div id="fade"></div>
+
+  <div id="hud" class="hidden">
+    <div id="lookzone"></div>
+
+    <div id="topbar" class="panel">
+      <div class="stat" title="Health">🐻<div class="bar"><i id="hpFill"></i></div></div>
+      <div class="stat" title="Stamina">💨<div class="bar"><i id="stFill"></i></div></div>
+    </div>
+    <div id="resbar" class="panel">
+      <div class="stat">🪵<b id="rWood">0</b></div>
+      <div class="stat">🪨<b id="rStone">0</b></div>
+      <div class="stat">🫐<b id="rBerry">0</b></div>
+      <div class="stat">🐟<b id="rFish">0</b></div>
+      <div class="stat" id="clock">☀️<b id="clockT">Day</b></div>
+    </div>
+
+    <div id="questbox" class="panel">
+      <div class="qlabel">Level 1 — Trouble at the Berry Pile</div>
+      <div class="qtext" id="qText">…</div>
+      <div class="qhint" id="qHint"></div>
+    </div>
+
+    <div id="topright">
+      <button class="btn iconbtn" id="btnView" aria-label="Switch camera">👁<small>VIEW</small></button>
+      <button class="btn iconbtn" id="btnMenu" aria-label="Menu">☰</button>
+    </div>
+
+    <div id="toasts"></div>
+
+    <div id="stick"><div id="knob"></div></div>
+
+    <div id="actions">
+      <button class="btn abtn build" id="btnBuild"><span class="em">🔨</span>BUILD</button>
+      <button class="btn abtn act" id="btnAct"><span class="em">✋</span><span id="actLbl">ACT</span></button>
+      <button class="btn abtn roar" id="btnRoar"><span class="em">🗣</span>ROAR<span class="cd" id="cdRoar"></span></button>
+      <button class="btn abtn swat big" id="btnSwat"><span class="em">🐾</span>SWAT<span class="cd" id="cdSwat"></span></button>
+      <button class="btn abtn sling" id="btnSling"><span class="em">🎯</span><span id="slingLbl">SLING</span><span class="cd" id="cdSling"></span></button>
+    </div>
+  </div>
+
+  <div id="sheet" class="panel hidden">
+    <div id="sheetCards"></div>
+    <div id="sheetRow">
+      <div class="sub" id="sheetHint">Pick something to build.</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="btnSheetClose">Close</button>
+        <button class="btn primary" id="btnPlace">Place here</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dlg" class="panel hidden">
+    <canvas id="dlgPort" width="156" height="156"></canvas>
+    <div id="dlgBody">
+      <div id="dlgName">Rustle <span id="dlgTrust" class="hidden">trust<div class="bar"><i id="trustFill"></i></div></span></div>
+      <div id="dlgText"></div>
+      <div id="dlgChoices"></div>
+      <div id="dlgRow"><button class="btn primary" id="btnNext">Next ▸</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="titleScreen" class="overlay">
+  <div class="sheetbox">
+    <h1>Bear of the Deepwood</h1>
+    <p class="sub">Level 1 — Trouble at the Berry Pile</p>
+    <p>You are <b>Bramble</b>, a bear with a clever mind and two hungry cubs. The woods are getting crowded, and not everyone out there is friendly. Gather what you need, build your defences, and keep the den safe until dawn.</p>
+    <div class="rowbtns">
+      <button class="btn primary" id="btnStart">Start Level 1</button>
+      <button class="btn" id="btnHow">How to play</button>
+      <button class="btn hidden" id="btnContinue">Continue</button>
+    </div>
+    <div class="a2hs" id="a2hs">
+      <b>Play it like an app:</b> in Safari tap <b>Share</b> → <b>Add to Home Screen</b>. It then runs full screen, even with no signal.
+    </div>
+  </div>
+</div>
+
+<div id="howScreen" class="overlay hidden">
+  <div class="sheetbox">
+    <h1>How to play</h1>
+    <h2>On a phone</h2>
+    <p>Left thumb on the <b>circle</b> to move. In first-person view, slide your right thumb anywhere on the right half of the screen to look around. The buttons on the right are Swat, Roar, Sling, Act and Build.</p>
+    <h2>On a computer</h2>
+    <div class="keys">
+      <b>W A S D / arrows</b><span>move (A and D turn in first-person)</span>
+      <b>mouse drag</b><span>look around in first-person</span>
+      <b>Space</b><span>swat</span>
+      <b>R</b><span>roar</span>
+      <b>F</b><span>sling a stone</span>
+      <b>E</b><span>act — gather, talk, feed the fire</span>
+      <b>B</b><span>build menu</span>
+      <b>V</b><span>switch camera</span>
+      <b>Esc</b><span>pause</span>
+    </div>
+    <h2>The idea</h2>
+    <p>Trees and logs give <b>wood</b>. Rocks give <b>stone</b>. Bushes give <b>berries</b>, the shallows give <b>fish</b>. Your stockpile feeds the cubs — raiders will try to steal from it.</p>
+    <p>Different animals fear different things. A <b>roar</b> terrifies squirrels but barely bothers a wolf. Wolves keep well away from a <b>burning campfire</b>. Fire needs wood, so keep feeding it.</p>
+    <p><b>Yellow words</b> in conversations can be tapped — they go into your Word Bank with what they mean.</p>
+    <div class="rowbtns"><button class="btn primary" id="btnHowClose">Got it</button></div>
+  </div>
+</div>
+
+<div id="menuScreen" class="overlay hidden">
+  <div class="sheetbox">
+    <h1>Paused</h1>
+    <p class="sub" id="menuSub"></p>
+    <div class="rowbtns">
+      <button class="btn primary" id="btnResume">Resume</button>
+      <button class="btn" id="btnWords">Word Bank</button>
+      <button class="btn" id="btnHow2">How to play</button>
+      <button class="btn" id="btnSound">Sound: on</button>
+      <button class="btn warn" id="btnRestart">Restart level</button>
+    </div>
+  </div>
+</div>
+
+<div id="wordsScreen" class="overlay hidden">
+  <div class="sheetbox">
+    <h1>Word Bank</h1>
+    <p class="sub">Words you have collected in the Deepwood. Tap a yellow word in any conversation to add it.</p>
+    <div class="wordlist" id="wordList"></div>
+    <div class="rowbtns"><button class="btn primary" id="btnWordsClose">Back</button></div>
+  </div>
+</div>
+
+<div id="wordCard" class="overlay hidden">
+  <div class="sheetbox">
+    <div class="wbig" id="wcWord">word</div>
+    <div class="wsay" id="wcSay"></div>
+    <p id="wcDef"></p>
+    <p class="sub" id="wcEx"></p>
+    <div class="rowbtns" style="justify-content:center"><button class="btn primary" id="btnWcClose">Add to Word Bank</button></div>
+  </div>
+</div>
+
+<div id="endScreen" class="overlay hidden">
+  <div class="sheetbox">
+    <h1 id="endTitle">Dawn</h1>
+    <p id="endText"></p>
+    <div id="endStats"></div>
+    <div class="rowbtns">
+      <button class="btn primary" id="btnEndAgain">Play Level 1 again</button>
+      <button class="btn" id="btnEndWords">Word Bank</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ==================================================================
+   1. SMALL UTILITIES
+   ================================================================== */
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
+const rndi = (a, b) => Math.floor(rnd(a, b));
+const pick = arr => arr[(Math.random() * arr.length) | 0];
+const chance = p => Math.random() < p;
+// shortest signed angle from a to b
+function angDelta(a, b) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+// deterministic pseudo-random so scenery never flickers between frames
+function hashRnd(i) { let x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+/* ==================================================================
+   2. SOUND — everything is synthesised, no audio files to download
+   ================================================================== */
+const Sound = {
+  ctx: null, on: true, master: null,
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.5;
+    this.master.connect(this.ctx.destination);
+  },
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  env(type, f0, f1, dur, vol, when = 0) {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(dur, vol, filterHz, when = 0, sweep = 0) {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const n = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const bq = this.ctx.createBiquadFilter(); bq.type = 'lowpass';
+    bq.frequency.setValueAtTime(filterHz, t);
+    if (sweep) bq.frequency.exponentialRampToValueAtTime(Math.max(60, sweep), t + dur);
+    const g = this.ctx.createGain(); g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bq); bq.connect(g); g.connect(this.master); src.start(t);
+  },
+  roar() { this.env('sawtooth', 150, 55, 0.75, 0.32); this.env('square', 92, 40, 0.7, 0.16, 0.03); this.noise(0.55, 0.2, 900, 0, 200); },
+  swat() { this.noise(0.16, 0.28, 2200, 0, 300); this.env('triangle', 220, 90, 0.14, 0.14); },
+  hit() { this.env('square', 420, 150, 0.1, 0.18); this.noise(0.1, 0.2, 1600); },
+  sling() { this.env('sine', 900, 300, 0.13, 0.15); },
+  chop() { this.noise(0.13, 0.26, 1100, 0, 260); },
+  pick() { this.env('sine', 660, 990, 0.09, 0.13); },
+  build() { this.env('triangle', 300, 520, 0.12, 0.16); this.env('triangle', 520, 780, 0.14, 0.13, 0.1); this.noise(0.2, 0.14, 900, 0.02); },
+  good() { [523, 659, 784, 1046].forEach((f, i) => this.env('sine', f, f, 0.16, 0.13, i * 0.075)); },
+  bad() { this.env('sawtooth', 200, 90, 0.35, 0.2); },
+  squeak() { this.env('square', 1500, 2400, 0.07, 0.08); this.env('square', 2000, 1200, 0.07, 0.06, 0.06); },
+  howl() { this.env('sawtooth', 330, 520, 0.5, 0.13); this.env('sawtooth', 500, 300, 0.6, 0.1, 0.4); },
+  growl() { this.env('sawtooth', 110, 70, 0.5, 0.16); this.noise(0.45, 0.1, 500); },
+  blip() { this.env('sine', 520, 700, 0.05, 0.07); },
+  fire() { this.noise(0.5, 0.05, 700, 0, 300); }
+};
+
+/* ==================================================================
+   3. SAVE DATA — progress that survives closing the app
+   ================================================================== */
+const Save = {
+  key: 'deepwood.save.v1',
+  data: { words: {}, foxHonesty: 25, sound: true, view: 'top', level1Done: false, bestBerries: 0 },
+  load() {
+    try {
+      const raw = localStorage.getItem(this.key);
+      if (raw) Object.assign(this.data, JSON.parse(raw));
+    } catch (e) { /* private browsing: play without saving */ }
+    Sound.on = this.data.sound !== false;
+  },
+  save() {
+    try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) {}
+  }
+};
+
+/* ==================================================================
+   4. THE WORD BANK — vocabulary woven into the story
+   ================================================================== */
+const WORDS = {
+  vigilant:  { say: 'VIJ-uh-lunt', def: 'Watching carefully for trouble.', ex: 'A vigilant bear notices the wolf before the wolf notices her.' },
+  provisions:{ say: 'pruh-VIZH-uns', def: 'A store of food set aside for later.', ex: 'The berry pile is our provisions for the cold months.' },
+  fortify:   { say: 'FOR-tuh-fy', def: 'To make a place stronger and harder to attack.', ex: 'We fortify the den with a bramble fence.' },
+  deceive:   { say: 'dih-SEEV', def: 'To make someone believe something that is not true.', ex: 'A fox who deceives his friends soon has none.' },
+  sincere:   { say: 'sin-SEER', def: 'Honest and truly meant.', ex: 'His apology was sincere, and Bramble could tell.' },
+  reluctant: { say: 'rih-LUK-tunt', def: 'Not wanting to do something.', ex: 'The reluctant fox finally admitted the truth.' },
+  scarce:    { say: 'SKAIRSS', def: 'Hard to find; there is not much of it.', ex: 'Fish grow scarce when the stream runs low.' },
+  cunning:   { say: 'KUN-ing', def: 'Clever in a sneaky way.', ex: 'Squirrels are small, but cunning thieves.' },
+  ally:      { say: 'AL-eye', def: 'A friend who helps you when things get hard.', ex: 'The fox may be a strange ally, but he is an ally.' },
+  ravenous:  { say: 'RAV-uh-nus', def: 'Extremely hungry.', ex: 'By dusk the ravenous wolves came down the ridge.' },
+  territory: { say: 'TERR-uh-tor-ee', def: 'The area an animal treats as its own.', ex: 'This clearing is our territory now.' },
+  amends:    { say: 'uh-MENDZ', def: 'Something you do to make up for a wrong.', ex: 'He made amends by hauling stones all afternoon.' },
+  wary:      { say: 'WAIR-ee', def: 'Careful, because something might be dangerous.', ex: 'Be wary of the ridge after dark.' },
+  bounty:    { say: 'BOWN-tee', def: 'A large, generous amount of something good.', ex: 'The autumn bounty filled the whole stockpile.' },
+  prowl:     { say: 'PROWL', def: 'To move around quietly, hunting.', ex: 'Something big is prowling past the pines.' },
+  honest:    { say: 'ON-ist', def: 'Telling the truth, even when it is hard.', ex: 'Being honest cost him a meal and won him a friend.' }
+};
+function learnWord(w) {
+  if (!WORDS[w]) return false;
+  const isNew = !Save.data.words[w];
+  Save.data.words[w] = true; Save.save();
+  return isNew;
+}
+
+/* ==================================================================
+   5. ART — every creature and object is drawn once into an offscreen
+   canvas at boot, then stamped by both cameras. Two views per thing:
+   "top" for the map camera, "side" for the first-person billboards.
+   ================================================================== */
+const SPR = {};
+const SS = 2; // supersample factor for crisp edges on retina screens
+
+function sprite(name, w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * SS); c.height = Math.ceil(h * SS);
+  const x = c.getContext('2d');
+  x.scale(SS, SS);
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  draw(x, w, h);
+  SPR[name] = { c, w, h };
+  return SPR[name];
+}
+function ell(x, cx, cy, rx, ry, fill, rot) {
+  x.beginPath(); x.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), rot || 0, 0, TAU);
+  if (fill) { x.fillStyle = fill; x.fill(); }
+}
+function rr(x, X, Y, W, H, r, fill) {
+  x.beginPath();
+  if (x.roundRect) x.roundRect(X, Y, W, H, r);
+  else { x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
+  if (fill) { x.fillStyle = fill; x.fill(); }
+}
+function poly(x, pts, fill) {
+  x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]);
+  x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); }
+}
+function eye(x, cx, cy, r, color) {
+  ell(x, cx, cy, r, r, '#f7f3e8'); ell(x, cx + r * .18, cy, r * .55, r * .55, color || '#1b1410');
+}
+
+/* ---------- four-legged critters, seen from above ----------
+   All top sprites are drawn facing RIGHT (+x) so the renderer can
+   simply rotate by the creature's heading.                         */
+function quadTop(x, w, h, o) {
+  const cx = w / 2, cy = h / 2, L = w * .5;
+  // tail
+  if (o.tail) { x.strokeStyle = o.tail; x.lineWidth = o.tailW || h * .18; x.beginPath(); x.moveTo(cx - L * .78, cy); x.quadraticCurveTo(cx - L * 1.05, cy - h * .2, cx - L * .95, cy - h * .38); x.stroke(); }
+  // legs
+  x.fillStyle = o.dark;
+  [[-.42, -.34], [-.42, .34], [.34, -.36], [.34, .36]].forEach(p => ell(x, cx + L * p[0], cy + h * p[1] * 1.05, w * .1, h * .11, o.dark));
+  // body
+  ell(x, cx - w * .04, cy, w * .36, h * .30, o.body);
+  ell(x, cx - w * .04, cy, w * .30, h * .22, o.light);
+  // shoulders
+  ell(x, cx + w * .17, cy, w * .21, h * .25, o.body);
+  // head
+  ell(x, cx + w * .34, cy, w * .15, h * .19, o.body);
+  if (o.ears) { ell(x, cx + w * .30, cy - h * .19, w * .055, h * .07, o.dark); ell(x, cx + w * .30, cy + h * .19, w * .055, h * .07, o.dark); }
+  // muzzle
+  ell(x, cx + w * .45, cy, w * .07, h * .09, o.muz);
+  ell(x, cx + w * .49, cy, w * .022, h * .03, '#2a1c14');
+}
+
+/* ---------- four-legged critters, seen from the side ---------- */
+function quadSide(x, w, h, o) {
+  const gy = h * .96;              // ground line
+  x.fillStyle = o.dark;
+  // far legs
+  ell(x, w * .30, gy - h * .12, w * .07, h * .16, o.dark);
+  ell(x, w * .68, gy - h * .12, w * .07, h * .16, o.dark);
+  // tail
+  if (o.tail) {
+    x.strokeStyle = o.tail; x.lineWidth = o.tailW || h * .16;
+    x.beginPath(); x.moveTo(w * .17, h * .5); x.quadraticCurveTo(w * .02, h * (o.tailUp ? .26 : .58), w * .06, h * (o.tailUp ? .1 : .78)); x.stroke();
+  }
+  // body
+  ell(x, w * .45, h * .55, w * .30, h * .26, o.body);
+  ell(x, w * .45, h * .60, w * .25, h * .18, o.light);
+  // near legs
+  ell(x, w * .26, gy - h * .11, w * .075, h * .17, o.body);
+  ell(x, w * .62, gy - h * .11, w * .075, h * .17, o.body);
+  // neck + head
+  ell(x, w * .70, h * .45, w * .13, h * .17, o.body);
+  ell(x, w * .80, h * .38, w * .13, h * .14, o.body);
+  if (o.ears) { poly(x, [[w * .76, h * .28], [w * .72, h * .12], [w * .84, h * .24]], o.dark); poly(x, [[w * .86, h * .27], [w * .90, h * .12], [w * .92, h * .27]], o.dark); }
+  else { ell(x, w * .77, h * .27, w * .045, h * .05, o.dark); ell(x, w * .87, h * .26, w * .045, h * .05, o.dark); }
+  // snout
+  ell(x, w * .91, h * .42, w * .08, h * .07, o.muz);
+  ell(x, w * .97, h * .40, w * .022, h * .022, '#2a1c14');
+  eye(x, w * .84, h * .36, w * .026, o.eye);
+}
+
+/* ---------- the bear ---------- */
+const BEAR = { body: '#6f4b2e', light: '#7d5837', dark: '#4a3220', muz: '#c19a72', eye: '#2b1d13', ears: 1 };
+const CUB = { body: '#8a6440', light: '#9b7550', dark: '#5f4429', muz: '#d0ad86', eye: '#2b1d13', ears: 1 };
+sprite('bear_top', 48, 58, (x, w, h) => {
+  quadTop(x, w, h, { ...BEAR, tail: '#4a3220', tailW: 5 });
+  // a little rounded hump so it reads as "bear" from above
+  ell(x, w * .40, h * .5, w * .17, h * .26, 'rgba(255,255,255,.07)');
+});
+sprite('bear_side', 64, 56, (x, w, h) => {
+  quadSide(x, w, h, { ...BEAR, tail: '#4a3220', tailW: 6 });
+  ell(x, w * .40, h * .40, w * .18, h * .14, 'rgba(255,255,255,.06)'); // shoulder hump
+});
+sprite('cub_top', 28, 34, (x, w, h) => quadTop(x, w, h, { ...CUB, tail: '#5f4429', tailW: 3 }));
+sprite('cub_side', 36, 32, (x, w, h) => quadSide(x, w, h, { ...CUB, tail: '#5f4429', tailW: 4 }));
+
+/* ---------- wolf ---------- */
+const WOLF = { body: '#6d767d', light: '#828c93', dark: '#49525a', muz: '#cdd5db', eye: '#f2c14e', ears: 1 };
+sprite('wolf_top', 40, 50, (x, w, h) => quadTop(x, w, h, { ...WOLF, tail: '#49525a', tailW: 6 }));
+sprite('wolf_side', 64, 46, (x, w, h) => { quadSide(x, w, h, { ...WOLF, tail: '#49525a', tailW: 6 }); ell(x, w * .45, h * .66, w * .22, h * .1, '#a9b3b9'); });
+
+/* ---------- mountain lion ---------- */
+const LION = { body: '#c19a6b', light: '#d3ae7d', dark: '#8d6f4c', muz: '#f0e0c6', eye: '#68a83f', ears: 1 };
+sprite('lion_top', 44, 56, (x, w, h) => quadTop(x, w, h, { ...LION, tail: '#8d6f4c', tailW: 6 }));
+sprite('lion_side', 74, 50, (x, w, h) => { quadSide(x, w, h, { ...LION, tail: '#8d6f4c', tailW: 6, tailUp: 1 }); });
+
+/* ---------- fox: orange coat, white tail tip, black stockings ---------- */
+const FOX = { body: '#d2703a', light: '#e08a4f', dark: '#8f4a22', muz: '#f6ead6', eye: '#3b2a17', ears: 1 };
+sprite('fox_top', 32, 42, (x, w, h) => {
+  quadTop(x, w, h, { ...FOX, tail: '#d2703a', tailW: 8 });
+  x.strokeStyle = '#f6ead6'; x.lineWidth = 5; x.beginPath(); x.moveTo(w * .13, h * .34); x.lineTo(w * .10, h * .27); x.stroke();
+});
+sprite('fox_side', 54, 40, (x, w, h) => {
+  quadSide(x, w, h, { ...FOX, tail: '#d2703a', tailW: 9, tailUp: 1 });
+  ell(x, w * .07, h * .13, w * .06, h * .07, '#f6ead6');   // white tail tip
+  ell(x, w * .45, h * .64, w * .2, h * .1, '#f6ead6');      // white chest
+});
+
+/* ---------- squirrel: small body, enormous tail ---------- */
+const SQ = { body: '#a5561f', light: '#c07033', dark: '#6f3811', muz: '#f0dfc4', eye: '#241a12' };
+sprite('squirrel_top', 22, 30, (x, w, h) => {
+  x.strokeStyle = SQ.light; x.lineWidth = 9;
+  x.beginPath(); x.moveTo(w * .34, h * .5); x.quadraticCurveTo(w * .02, h * .3, w * .16, h * .08); x.stroke();
+  quadTop(x, w * .92, h, { ...SQ });
+});
+sprite('squirrel_side', 30, 28, (x, w, h) => {
+  x.strokeStyle = SQ.light; x.lineWidth = 10;
+  x.beginPath(); x.moveTo(w * .3, h * .8); x.quadraticCurveTo(w * .02, h * .6, w * .18, h * .12); x.stroke();
+  ell(x, w * .55, h * .66, w * .22, h * .24, SQ.body);
+  ell(x, w * .55, h * .72, w * .16, h * .16, SQ.muz);
+  ell(x, w * .74, h * .44, w * .15, h * .16, SQ.body);
+  poly(x, [[w * .68, h * .32], [w * .66, h * .16], [w * .78, h * .28]], SQ.dark);
+  ell(x, w * .88, h * .48, w * .07, h * .06, SQ.muz);
+  eye(x, w * .80, h * .42, w * .04, SQ.eye);
+  ell(x, w * .38, h * .93, w * .07, h * .05, SQ.dark);
+  ell(x, w * .66, h * .93, w * .07, h * .05, SQ.dark);
+});
+
+/* ---------- scenery ---------- */
+sprite('tree_top', 96, 96, (x, w, h) => {
+  ell(x, w / 2, h / 2, w * .46, h * .46, '#2f6130');
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; ell(x, w / 2 + Math.cos(a) * w * .26, h / 2 + Math.sin(a) * h * .26, w * .17, h * .17, '#3f7f38'); }
+  ell(x, w * .44, h * .42, w * .22, h * .22, '#4f9a43');
+  ell(x, w / 2, h / 2, w * .07, h * .07, '#3b2a1b');
+});
+sprite('tree_side', 118, 190, (x, w, h) => {
+  x.fillStyle = '#4a3423'; rr(x, w * .42, h * .48, w * .16, h * .52, 4, '#4a3423');
+  x.fillStyle = '#5b402c'; rr(x, w * .46, h * .48, w * .05, h * .52, 3, '#5b402c');
+  ell(x, w * .5, h * .34, w * .44, h * .30, '#2f6130');
+  ell(x, w * .36, h * .28, w * .26, h * .21, '#3f7f38');
+  ell(x, w * .64, h * .30, w * .24, h * .19, '#3a7434');
+  ell(x, w * .48, h * .17, w * .28, h * .17, '#4f9a43');
+  ell(x, w * .40, h * .22, w * .13, h * .09, '#5fae4c');
+});
+sprite('pine_top', 80, 80, (x, w, h) => {
+  for (let r = 0; r < 3; r++) { const rad = w * (.46 - r * .12); x.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, rr2 = rad * (i % 2 ? .74 : 1); x.lineTo(w / 2 + Math.cos(a) * rr2, h / 2 + Math.sin(a) * rr2); } x.closePath(); x.fillStyle = ['#28532e', '#2f6636', '#3a7a3f'][r]; x.fill(); }
+});
+sprite('pine_side', 104, 210, (x, w, h) => {
+  rr(x, w * .44, h * .74, w * .12, h * .26, 3, '#3d2c1d');
+  for (let i = 0; i < 4; i++) {
+    const t = i / 4, y0 = h * (.10 + t * .58), y1 = y0 + h * .26, sp = w * (.18 + t * .30);
+    poly(x, [[w * .5, y0], [w * .5 + sp, y1], [w * .5 - sp, y1]], ['#3a7a3f', '#31693a', '#2b5c34', '#25502e'][i]);
+  }
+});
+sprite('bush_top', 46, 46, (x, w, h) => {
+  ell(x, w / 2, h / 2, w * .44, h * .44, '#33622f');
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; ell(x, w / 2 + Math.cos(a) * w * .2, h / 2 + Math.sin(a) * h * .2, w * .18, h * .18, '#40773a'); }
+});
+sprite('bush_side', 54, 42, (x, w, h) => {
+  ell(x, w * .5, h * .68, w * .46, h * .32, '#33622f');
+  ell(x, w * .34, h * .52, w * .24, h * .24, '#40773a');
+  ell(x, w * .66, h * .55, w * .22, h * .22, '#3a6e35');
+});
+function berriesOn(x, w, h, n, spread) {
+  for (let i = 0; i < n; i++) {
+    const a = hashRnd(i * 3.1) * TAU, r = spread * (0.35 + hashRnd(i * 7.7) * 0.6);
+    ell(x, w / 2 + Math.cos(a) * r, h * .58 + Math.sin(a) * r * .7, w * .05, w * .05, '#c2416b');
+    ell(x, w / 2 + Math.cos(a) * r - w * .012, h * .58 + Math.sin(a) * r * .7 - w * .012, w * .017, w * .017, '#f0a7c0');
+  }
+}
+sprite('bushb_top', 46, 46, (x, w, h) => { const s = SPR.bush_top; x.drawImage(s.c, 0, 0, w, h); berriesOn(x, w, h * 0.86, 9, w * .3); });
+sprite('bushb_side', 54, 42, (x, w, h) => { const s = SPR.bush_side; x.drawImage(s.c, 0, 0, w, h); berriesOn(x, w, h * .95, 9, w * .3); });
+sprite('rock_top', 42, 38, (x, w, h) => {
+  poly(x, [[w * .1, h * .6], [w * .3, h * .16], [w * .72, h * .12], [w * .93, h * .5], [w * .74, h * .88], [w * .28, h * .9]], '#8b9298');
+  poly(x, [[w * .3, h * .16], [w * .72, h * .12], [w * .62, h * .46], [w * .26, h * .5]], '#a3aab0');
+});
+sprite('rock_side', 48, 34, (x, w, h) => {
+  poly(x, [[w * .06, h * .98], [w * .16, h * .42], [w * .46, h * .12], [w * .78, h * .3], [w * .95, h * .98]], '#8b9298');
+  poly(x, [[w * .16, h * .42], [w * .46, h * .12], [w * .55, h * .5], [w * .28, h * .66]], '#a8aeb3');
+  poly(x, [[w * .55, h * .5], [w * .78, h * .3], [w * .9, h * .9], [w * .6, h * .95]], '#767d83');
+});
+sprite('log_top', 62, 26, (x, w, h) => {
+  rr(x, 0, h * .12, w, h * .76, h * .38, '#5b402c');
+  rr(x, 0, h * .12, w, h * .3, h * .2, '#6d4e35');
+  ell(x, w * .06, h * .5, h * .16, h * .34, '#8a6540');
+  for (let i = 1; i < 5; i++) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(w * i / 5, h * .16); x.lineTo(w * i / 5 + 3, h * .84); x.stroke(); }
+});
+sprite('log_side', 72, 28, (x, w, h) => {
+  rr(x, 0, h * .2, w, h * .72, h * .36, '#5b402c');
+  rr(x, 0, h * .2, w, h * .28, h * .18, '#6d4e35');
+  ell(x, w * .95, h * .56, h * .16, h * .34, '#8a6540');
+});
+sprite('stump_top', 34, 34, (x, w, h) => { ell(x, w / 2, h / 2, w * .46, h * .46, '#5b402c'); ell(x, w / 2, h / 2, w * .36, h * .36, '#8a6540'); ell(x, w / 2, h / 2, w * .12, h * .12, '#6d4e35'); });
+sprite('stump_side', 42, 30, (x, w, h) => { rr(x, w * .12, h * .22, w * .76, h * .78, 5, '#5b402c'); ell(x, w * .5, h * .26, w * .38, h * .13, '#8a6540'); });
+sprite('grass_side', 22, 18, (x, w, h) => {
+  x.strokeStyle = '#4f8b3e'; x.lineWidth = 2.2;
+  for (let i = 0; i < 5; i++) { const bx = w * (.2 + i * .15); x.beginPath(); x.moveTo(bx, h); x.quadraticCurveTo(bx + (i - 2) * 2, h * .5, bx + (i - 2) * 5, h * .06); x.stroke(); }
+});
+sprite('fern_side', 30, 26, (x, w, h) => {
+  x.strokeStyle = '#3f7a37'; x.lineWidth = 2.6;
+  for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * .28; x.beginPath(); x.moveTo(w / 2, h); x.quadraticCurveTo(w / 2 + Math.cos(a) * w * .3, h * .5, w / 2 + Math.cos(a) * w * .5, h * .12); x.stroke(); }
+});
+
+/* ---------- the den, the stockpile and the things you build ---------- */
+sprite('den_top', 140, 120, (x, w, h) => {
+  ell(x, w * .5, h * .55, w * .46, h * .42, '#6b6259');
+  ell(x, w * .44, h * .48, w * .34, h * .3, '#7d746a');
+  ell(x, w * .5, h * .78, w * .18, h * .12, '#1b1a17');   // mouth of the cave
+  for (let i = 0; i < 6; i++) { const a = hashRnd(i) * TAU; ell(x, w * .5 + Math.cos(a) * w * .34, h * .55 + Math.sin(a) * h * .3, w * .06, h * .05, '#5c554d'); }
+  ell(x, w * .22, h * .3, w * .1, h * .08, '#4f7a3c');
+});
+sprite('den_side', 168, 118, (x, w, h) => {
+  poly(x, [[w * .02, h], [w * .12, h * .5], [w * .35, h * .18], [w * .68, h * .16], [w * .9, h * .48], [w * .98, h]], '#6b6259');
+  poly(x, [[w * .12, h * .5], [w * .35, h * .18], [w * .5, h * .34], [w * .3, h * .68]], '#7d746a');
+  x.beginPath(); x.moveTo(w * .36, h); x.quadraticCurveTo(w * .5, h * .38, w * .66, h); x.closePath(); x.fillStyle = '#14120f'; x.fill();
+  ell(x, w * .5, h * .95, w * .1, h * .04, '#2a2620');
+  ell(x, w * .2, h * .55, w * .08, h * .05, '#4f7a3c');
+  ell(x, w * .82, h * .62, w * .07, h * .05, '#4f7a3c');
+});
+sprite('stock_top', 70, 62, (x, w, h) => {
+  ell(x, w * .5, h * .55, w * .46, h * .42, '#7a6034');       // woven mat
+  ell(x, w * .5, h * .55, w * .40, h * .36, '#94743f');
+  berriesOn(x, w, h * 1.0, 14, w * .26);
+  ell(x, w * .32, h * .62, w * .12, h * .06, '#7fc6d9');       // a fish or two
+  ell(x, w * .66, h * .5, w * .1, h * .05, '#9fdcff');
+});
+sprite('stock_side', 76, 56, (x, w, h) => {
+  ell(x, w * .5, h * .86, w * .46, h * .14, '#7a6034');
+  ell(x, w * .5, h * .62, w * .38, h * .3, '#94743f');
+  berriesOn(x, w, h * .95, 12, w * .26);
+  ell(x, w * .3, h * .78, w * .13, h * .06, '#7fc6d9');
+  ell(x, w * .68, h * .72, w * .11, h * .05, '#9fdcff');
+});
+function fireDraw(x, w, h, f, side) {
+  const cx = w / 2, base = side ? h * .92 : h * .62;
+  // ring of stones
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; ell(x, cx + Math.cos(a) * w * .38, base + Math.sin(a) * (side ? h * .05 : h * .3), w * .09, w * .07, i % 2 ? '#8b9298' : '#767d83'); }
+  // logs
+  x.strokeStyle = '#4a3423'; x.lineWidth = w * .09;
+  x.beginPath(); x.moveTo(cx - w * .22, base - h * .02); x.lineTo(cx + w * .22, base - h * .06); x.stroke();
+  x.beginPath(); x.moveTo(cx - w * .18, base - h * .07); x.lineTo(cx + w * .2, base + h * .01); x.stroke();
+  // flames
+  const t = f / 3, tall = (side ? h * .62 : h * .42) * (0.82 + 0.22 * Math.sin(t * TAU));
+  const g = x.createLinearGradient(cx, base - tall, cx, base);
+  g.addColorStop(0, '#fff3b0'); g.addColorStop(.4, '#ffb03a'); g.addColorStop(1, '#e2503f');
+  x.beginPath(); x.moveTo(cx - w * .2, base);
+  x.quadraticCurveTo(cx - w * (.24 + .06 * Math.sin(t * 5)), base - tall * .55, cx - w * .04, base - tall);
+  x.quadraticCurveTo(cx + w * (.12 + .05 * Math.cos(t * 6)), base - tall * .5, cx + w * .2, base);
+  x.closePath(); x.fillStyle = g; x.fill();
+  ell(x, cx + w * .02, base - tall * .22, w * .09, tall * .2, 'rgba(255,247,214,.85)');
+}
+for (let f = 0; f < 3; f++) {
+  sprite('fire_top' + f, 58, 58, (x, w, h) => fireDraw(x, w, h, f, false));
+  sprite('fire_side' + f, 60, 70, (x, w, h) => fireDraw(x, w, h, f, true));
+}
+sprite('firecold_top', 58, 58, (x, w, h) => { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; ell(x, w / 2 + Math.cos(a) * w * .38, h * .62 + Math.sin(a) * h * .3, w * .09, w * .07, '#767d83'); } ell(x, w / 2, h * .6, w * .2, h * .14, '#3a3530'); });
+sprite('firecold_side', 60, 40, (x, w, h) => { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; ell(x, w / 2 + Math.cos(a) * w * .38, h * .82 + Math.sin(a) * h * .06, w * .09, w * .1, '#767d83'); } ell(x, w / 2, h * .8, w * .2, h * .09, '#3a3530'); });
+sprite('fence_top', 66, 26, (x, w, h) => {
+  rr(x, 0, h * .3, w, h * .4, h * .2, '#4a3a22');
+  for (let i = 0; i < 9; i++) { const bx = w * (.06 + i * .11); x.strokeStyle = i % 2 ? '#5d4a2c' : '#3d5f2b'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(bx, h * .2); x.lineTo(bx + 4, h * .8); x.stroke(); }
+  for (let i = 0; i < 7; i++) ell(x, w * (.1 + i * .13), h * (.35 + (i % 2) * .3), 2, 2, '#8fd06a');
+});
+sprite('fence_side', 74, 58, (x, w, h) => {
+  x.strokeStyle = '#4a3a22'; x.lineWidth = 4;
+  for (let i = 0; i < 8; i++) { const bx = w * (.06 + i * .13); x.beginPath(); x.moveTo(bx, h); x.quadraticCurveTo(bx + (i % 2 ? 6 : -6), h * .45, bx + (i % 2 ? -4 : 5), h * .14); x.stroke(); }
+  x.strokeStyle = '#5d4a2c'; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(w * .04, h * .52); x.lineTo(w * .96, h * .44); x.stroke();
+  x.beginPath(); x.moveTo(w * .04, h * .74); x.lineTo(w * .96, h * .68); x.stroke();
+  for (let i = 0; i < 10; i++) ell(x, w * (.08 + i * .1), h * (.3 + hashRnd(i) * .5), 2.6, 2.6, '#3d7a2b');
+});
+sprite('cairn_top', 42, 42, (x, w, h) => { ell(x, w * .5, h * .5, w * .4, h * .38, '#767d83'); ell(x, w * .46, h * .46, w * .28, h * .26, '#9aa3a8'); ell(x, w * .5, h * .46, w * .14, h * .13, '#b6bec3'); });
+sprite('cairn_side', 46, 56, (x, w, h) => {
+  ell(x, w * .5, h * .88, w * .42, h * .12, '#6c7379');
+  ell(x, w * .5, h * .70, w * .36, h * .14, '#8b9298');
+  ell(x, w * .48, h * .52, w * .28, h * .13, '#9aa3a8');
+  ell(x, w * .5, h * .36, w * .2, h * .11, '#b6bec3');
+  ell(x, w * .5, h * .24, w * .12, h * .08, '#cdd5db');
+});
+sprite('stone_side', 14, 12, (x, w, h) => ell(x, w / 2, h / 2, w * .45, h * .45, '#9aa3a8'));
+
+/* ==================================================================
+   6. THE WORLD — definitions, state, and the Level 1 clearing
+   ================================================================== */
+const WORLD = { w: 2000, h: 2000 };
+
+// Everything that can stand in the woods. `h` is how tall it looks in
+// first person; `r` is its collision radius on the map.
+const DEF = {
+  tree:    { r: 26, blocker: 1, h: 190, top: 'tree_top', side: 'tree_side', harvest: { res: 'wood', amount: 2, charges: 3, time: 1.0, becomes: 'stump' } },
+  pine:    { r: 24, blocker: 1, h: 210, top: 'pine_top', side: 'pine_side', harvest: { res: 'wood', amount: 2, charges: 3, time: 1.0, becomes: 'stump' } },
+  log:     { r: 20, blocker: 0, h: 28, top: 'log_top', side: 'log_side', harvest: { res: 'wood', amount: 3, charges: 2, time: 0.8, becomes: null } },
+  rock:    { r: 20, blocker: 1, h: 34, top: 'rock_top', side: 'rock_side', harvest: { res: 'stone', amount: 2, charges: 3, time: 1.0, regrow: 55 } },
+  bush:    { r: 16, blocker: 0, h: 42, top: 'bush_top', side: 'bush_side', harvest: { res: 'berry', amount: 2, charges: 2, time: 0.7, regrow: 38 } },
+  stump:   { r: 16, blocker: 0, h: 30, top: 'stump_top', side: 'stump_side' },
+  den:     { r: 52, blocker: 1, h: 118, top: 'den_top', side: 'den_side', hp: 400 },
+  stock:   { r: 28, blocker: 0, h: 56, top: 'stock_top', side: 'stock_side' },
+  fire:    { r: 22, blocker: 0, h: 70, top: 'fire_top0', side: 'fire_side0' },
+  fence:   { r: 30, blocker: 1, h: 58, top: 'fence_top', side: 'fence_side', hp: 150 },
+  cairn:   { r: 18, blocker: 1, h: 56, top: 'cairn_top', side: 'cairn_side' },
+  fox:     { r: 15, h: 40, top: 'fox_top', side: 'fox_side' },
+  cub:     { r: 13, h: 32, top: 'cub_top', side: 'cub_side', hp: 34 },
+  squirrel:{ r: 11, h: 28, top: 'squirrel_top', side: 'squirrel_side', hp: 10, speed: 168, dmg: 5, foe: 1, fearRoar: 1.0, fearFire: .45, hitR: 26, rate: .8 },
+  wolf:    { r: 17, h: 46, top: 'wolf_top', side: 'wolf_side', hp: 44, speed: 116, dmg: 9, foe: 1, fearRoar: .22, fearFire: .95, hitR: 40, rate: 1.1 },
+  lion:    { r: 21, h: 50, top: 'lion_top', side: 'lion_side', hp: 115, speed: 136, dmg: 15, foe: 1, fearRoar: .1, fearFire: .5, hitR: 46, rate: 1.3 }
+};
+
+// The things Bramble knows how to build.
+const BUILDS = {
+  fire:  { name: 'Campfire', icon: '🔥', cost: { wood: 4 }, desc: 'Wolves will not come near flames. Burns down — feed it wood.' },
+  fence: { name: 'Bramble Fence', icon: '🌿', cost: { wood: 3 }, desc: 'A prickly wall. Animals must chew through it to get past.' },
+  cairn: { name: 'Stone Cairn', icon: '🪨', cost: { stone: 4 }, desc: 'A stack of throwing stones. Stand close and ACT to refill your sling.' }
+};
+
+let G = null;   // the whole game state lives here
+let nextId = 1;
+
+function makeEnt(type, x, y, extra) {
+  const d = DEF[type];
+  const e = Object.assign({
+    id: nextId++, type, x, y, a: rnd(TAU), r: d.r, dead: false,
+    hp: d.hp || 1, maxhp: d.hp || 1, bob: rnd(TAU), vx: 0, vy: 0,
+    charges: d.harvest ? d.harvest.charges : 0, regrow: 0
+  }, extra || {});
+  return e;
+}
+
+function newGame() {
+  G = {
+    t: 0, dt: 0, started: false, paused: false, over: false,
+    view: Save.data.view === 'fp' ? 'fp' : 'top',
+    cam: { x: 1000, y: 1180, a: -Math.PI / 2, shake: 0, pitch: 0 },
+    bear: {
+      x: 1000, y: 1180, a: -Math.PI / 2, r: 22, hp: 100, maxhp: 100,
+      stam: 100, maxstam: 100, vx: 0, vy: 0, walk: 0, swatT: 0, roarT: 0, slingT: 0,
+      hurtT: 0, gatherT: 0, gatherTarget: null, knockT: 0
+    },
+    ents: [], fx: [], shots: [],
+    res: { wood: 0, stone: 0, berry: 0, fish: 0 },
+    stock: null, den: null, foxEnt: null, cubs: [],
+    stockBerries: 12, stolen: 0, chased: 0, cubsHurt: 0, timesDown: 0,
+    build: { sel: null, open: false },
+    story: { flags: {} },
+    fox: { honesty: Save.data.foxHonesty || 25, liedThisLevel: false, toldTruth: false, tipDir: null, tipWasTrue: null },
+    quest: { text: '', hint: '', marker: null },
+    time: { k: 0, target: 0 }      // 0 = bright day, 1 = deep night
+  };
+
+  const E = G.ents;
+  const cx = 1000, cy = 1180;
+
+  // --- the den and the family -------------------------------------
+  G.den = makeEnt('den', cx, cy + 60); E.push(G.den);
+  G.stock = makeEnt('stock', cx + 120, cy - 10); E.push(G.stock);
+  for (let i = 0; i < 2; i++) {
+    const c = makeEnt('cub', cx - 60 + i * 44, cy - 10, { home: { x: cx, y: cy + 20 }, wander: rnd(TAU), safe: false, scared: 0 });
+    G.cubs.push(c); E.push(c);
+  }
+  G.foxEnt = makeEnt('fox', cx - 250, cy - 190, { talkT: 0 }); E.push(G.foxEnt);
+
+  // --- a ring of woods around the clearing -------------------------
+  const clearR = 330;
+  for (let i = 0; i < 190; i++) {
+    const a = rnd(TAU), rad = clearR + Math.pow(rnd(1), .55) * 620;
+    const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad * .95;
+    if (x < 60 || x > WORLD.w - 60 || y < 60 || y > WORLD.h - 60) continue;
+    E.push(makeEnt(chance(.45) ? 'pine' : 'tree', x, y));
+  }
+  // a few trees inside the clearing so there is wood close to home
+  for (let i = 0; i < 7; i++) {
+    const a = rnd(TAU), rad = 150 + rnd(160);
+    E.push(makeEnt('tree', cx + Math.cos(a) * rad, cy + Math.sin(a) * rad));
+  }
+  // fallen logs, rocks, berry bushes
+  for (let i = 0; i < 14; i++) { const a = rnd(TAU), rad = 120 + rnd(520); E.push(makeEnt('log', cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, { a: rnd(TAU) })); }
+  for (let i = 0; i < 20; i++) { const a = rnd(TAU), rad = 160 + rnd(600); E.push(makeEnt('rock', cx + Math.cos(a) * rad, cy + Math.sin(a) * rad)); }
+  for (let i = 0; i < 22; i++) { const a = rnd(TAU), rad = 140 + rnd(560); E.push(makeEnt('bush', cx + Math.cos(a) * rad, cy + Math.sin(a) * rad)); }
+  // a cluster of good berry bushes to the west — the "berry patch"
+  for (let i = 0; i < 7; i++) E.push(makeEnt('bush', cx - 430 + rnd(160), cy - 120 + rnd(200)));
+  // the shallows, north: fishing water is a strip of the map, not an entity
+  G.water = { y0: 250, y1: 400 };
+  for (let i = 0; i < 7; i++) E.push(makeEnt('rock', 300 + rnd(1400), 480 + rnd(90)));
+
+  // Keep the stream and its bank clear: a pine growing out of the shallows
+  // looks wrong, and worse, it stops you standing where the fish are.
+  G.ents = G.ents.filter(e => e.y > G.water.y1 + 70 || !(DEF[e.type].blocker || DEF[e.type].harvest));
+
+  layoutSprings();
+  return G;
+}
+
+// Nudge overlapping scenery apart so nothing grows out of a boulder.
+function layoutSprings() {
+  const solid = G.ents.filter(e => DEF[e.type].blocker || e.type === 'bush' || e.type === 'log');
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < solid.length; i++) {
+      for (let j = i + 1; j < solid.length; j++) {
+        const a = solid[i], b = solid[j], want = a.r + b.r + 6;
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01;
+        if (d < want) {
+          const push = (want - d) / 2, nx = dx / d, ny = dy / d;
+          if (a.type !== 'den' && a.type !== 'stock') { a.x -= nx * push; a.y -= ny * push; }
+          if (b.type !== 'den' && b.type !== 'stock') { b.x += nx * push; b.y += ny * push; }
+        }
+      }
+    }
+  }
+}
+
+/* helpers used all over the simulation */
+function foes() { return G.ents.filter(e => !e.dead && DEF[e.type].foe); }
+function fires() { return G.ents.filter(e => !e.dead && e.type === 'fire' && e.fuel > 0); }
+function addFx(o) { G.fx.push(Object.assign({ t: 0, life: .6 }, o)); }
+function spend(cost) { for (const k in cost) if ((G.res[k] || 0) < cost[k]) return false; for (const k in cost) G.res[k] -= cost[k]; return true; }
+function canAfford(cost) { for (const k in cost) if ((G.res[k] || 0) < cost[k]) return false; return true; }
+
+/* ==================================================================
+   7. INPUT — thumbstick, look-drag, action buttons, keyboard
+   ================================================================== */
+const IN = { mx: 0, my: 0, look: 0, acting: false, keys: {}, stickId: null, lookId: null, lookLast: 0 };
+
+(function setupInput() {
+  const stick = $('stick'), knob = $('knob'), R = 46;
+
+  stick.addEventListener('pointerdown', e => {
+    if (IN.stickId !== null) return;
+    IN.stickId = e.pointerId; stick.setPointerCapture(e.pointerId);
+    stick.classList.remove('idle'); moveStick(e);
+    e.preventDefault();
+  });
+  stick.addEventListener('pointermove', e => { if (e.pointerId === IN.stickId) { moveStick(e); e.preventDefault(); } });
+  const endStick = e => {
+    if (e.pointerId !== IN.stickId) return;
+    IN.stickId = null; IN.mx = IN.my = 0;
+    knob.style.transform = ''; stick.classList.add('idle');
+  };
+  stick.addEventListener('pointerup', endStick);
+  stick.addEventListener('pointercancel', endStick);
+
+  function moveStick(e) {
+    const b = stick.getBoundingClientRect();
+    let dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
+    const m = Math.hypot(dx, dy);
+    if (m > R) { dx = dx / m * R; dy = dy / m * R; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    IN.mx = dx / R; IN.my = dy / R;
+  }
+
+  // Dragging anywhere on the right half looks around in first person.
+  const look = $('lookzone');
+  look.addEventListener('pointerdown', e => { if (IN.lookId !== null) return; IN.lookId = e.pointerId; IN.lookLast = e.clientX; look.setPointerCapture(e.pointerId); });
+  look.addEventListener('pointermove', e => {
+    if (e.pointerId !== IN.lookId) return;
+    IN.look += (e.clientX - IN.lookLast) * 0.005; IN.lookLast = e.clientX; e.preventDefault();
+  });
+  const endLook = e => { if (e.pointerId === IN.lookId) IN.lookId = null; };
+  look.addEventListener('pointerup', endLook);
+  look.addEventListener('pointercancel', endLook);
+
+  // Action buttons. Tap for a hit, hold ACT to keep gathering.
+  const hold = (id, down, up) => {
+    const el = $(id);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); Sound.resume(); down(); });
+    if (up) { el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up); }
+  };
+  hold('btnSwat', () => doSwat());
+  hold('btnRoar', () => doRoar());
+  hold('btnSling', () => doSling());
+  hold('btnAct', () => { IN.acting = true; doAct(); }, () => { IN.acting = false; });
+  hold('btnBuild', () => toggleBuild());
+
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    IN.keys[k] = true;
+    if (k === ' ' || k === 'spacebar') { doSwat(); e.preventDefault(); }
+    if (k === 'r') doRoar();
+    if (k === 'f') doSling();
+    if (k === 'e') { IN.acting = true; doAct(); }
+    if (k === 'b') toggleBuild();
+    if (k === 'v') toggleView();
+    if (k === 'escape') UI.toggleMenu();
+    if (k === 'enter' && Dlg.open) Dlg.next();
+  });
+  addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    IN.keys[k] = false;
+    if (k === 'e') IN.acting = false;
+  });
+
+  // Mouse look on desktop: drag the canvas.
+  let dragging = false, lastX = 0;
+  const cv = $('cv');
+  cv.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; });
+  addEventListener('mouseup', () => dragging = false);
+  addEventListener('mousemove', e => { if (dragging) { IN.look += (e.clientX - lastX) * 0.005; lastX = e.clientX; } });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+})();
+
+function readMove() {
+  let mx = IN.mx, my = IN.my;
+  const k = IN.keys;
+  if (k['w'] || k['arrowup']) my -= 1;
+  if (k['s'] || k['arrowdown']) my += 1;
+  if (k['a'] || k['arrowleft']) mx -= 1;
+  if (k['d'] || k['arrowright']) mx += 1;
+  const m = Math.hypot(mx, my);
+  if (m > 1) { mx /= m; my /= m; }
+  return { x: mx, y: my, m: Math.min(1, m) };
+}
+
+/* ==================================================================
+   8. SIMULATION — the bear, her actions, and everything that moves
+   ================================================================== */
+const BEAR_SPEED = 186;
+
+function collideWorld(o, dt) {
+  o.x = clamp(o.x, 40, WORLD.w - 40);
+  o.y = clamp(o.y, 40, WORLD.h - 40);
+  let bumped = null;
+  for (const e of G.ents) {
+    if (e.dead || !DEF[e.type].blocker) continue;
+    const want = o.r + e.r, dx = o.x - e.x, dy = o.y - e.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < want * want && d2 > 0.01) {
+      const d = Math.sqrt(d2), push = (want - d);
+      o.x += dx / d * push; o.y += dy / d * push;
+      bumped = e;
+    }
+  }
+  return bumped;
+}
+
+function updateBear(dt) {
+  const b = G.bear, mv = readMove();
+
+  // turning: look-drag and the stick's X axis in first person
+  if (G.view === 'fp') {
+    b.a += IN.look;
+    b.a += mv.x * 2.6 * dt;
+  }
+  IN.look = 0;
+
+  let speed = BEAR_SPEED * (b.knockT > 0 ? .3 : 1);
+  if (b.gatherT > 0) speed *= .35;
+
+  let dx = 0, dy = 0;
+  if (G.view === 'fp') {
+    const fwd = -mv.y;                       // stick up = walk forwards
+    dx = Math.cos(b.a) * fwd; dy = Math.sin(b.a) * fwd;
+  } else {
+    dx = mv.x; dy = mv.y;
+    if (mv.m > 0.08) b.a = Math.atan2(dy, dx);
+  }
+  const mag = Math.hypot(dx, dy);
+  if (mag > 0.02) {
+    b.x += dx / Math.max(1, mag) * speed * dt * Math.min(1, mag);
+    b.y += dy / Math.max(1, mag) * speed * dt * Math.min(1, mag);
+    b.walk += dt * 9 * Math.min(1, mag);
+    if (b.gatherTarget && dist(b.x, b.y, b.gatherTarget.x, b.gatherTarget.y) > b.gatherTarget.r + 90) cancelGather();
+  }
+  collideWorld(b, dt);
+
+  b.stam = Math.min(b.maxstam, b.stam + dt * 13);
+  b.swatT = Math.max(0, b.swatT - dt);
+  b.roarT = Math.max(0, b.roarT - dt);
+  b.slingT = Math.max(0, b.slingT - dt);
+  b.hurtT = Math.max(0, b.hurtT - dt);
+  b.knockT = Math.max(0, b.knockT - dt);
+
+  // holding ACT keeps gathering
+  if (IN.acting && !b.gatherTarget && b.swatT <= 0) doAct(true);
+  if (b.gatherTarget) updateGather(dt);
+}
+
+function hurtBear(n) {
+  const b = G.bear;
+  if (b.hurtT > 0.4) return;
+  b.hp -= n; b.hurtT = .6; b.knockT = .25;
+  G.cam.shake = Math.min(16, G.cam.shake + 6);
+  Sound.hit();
+  addFx({ kind: 'flash', x: b.x, y: b.y, life: .3 });
+  if (b.hp <= 0) {
+    // Kid-friendly setback: Bramble is knocked down, shakes it off at the den.
+    b.hp = Math.round(b.maxhp * .55);
+    b.x = G.den.x; b.y = G.den.y - 70; G.timesDown++;
+    UI.toast('Bramble was knocked down! She limps back to the den.', 'bad');
+    foes().forEach(f => { if (dist(f.x, f.y, b.x, b.y) < 260) f.fear = Math.min(1, f.fear + .4); });
+  }
+}
+
+/* ---------- swat ---------- */
+function doSwat() {
+  const b = G.bear;
+  if (!G.started || G.paused || Dlg.open || b.swatT > 0) return;
+  b.swatT = .5; cancelGather();
+  Sound.swat();
+  addFx({ kind: 'swipe', x: b.x, y: b.y, a: b.a, life: .22 });
+  let hit = 0;
+  for (const e of G.ents) {
+    if (e.dead) continue;
+    const isFoe = DEF[e.type].foe;
+    if (!isFoe && e.type !== 'fence') continue;
+    const d = dist(b.x, b.y, e.x, e.y);
+    if (d > 72 + e.r) continue;
+    if (Math.abs(angDelta(b.a, Math.atan2(e.y - b.y, e.x - b.x))) > 1.15) continue;
+    if (isFoe) {
+      damageFoe(e, 26, b.x, b.y, .22);
+      hit++;
+    }
+  }
+  if (hit) { G.cam.shake = Math.min(12, G.cam.shake + 4); Sound.hit(); }
+}
+
+/* ---------- roar ---------- */
+function doRoar() {
+  const b = G.bear;
+  if (!G.started || G.paused || Dlg.open || b.roarT > 0) return;
+  if (b.stam < 30) { UI.toast('Too out of breath to roar.', 'info'); return; }
+  b.roarT = 5.5; b.stam -= 30; cancelGather();
+  Sound.roar();
+  addFx({ kind: 'roar', x: b.x, y: b.y, life: .9 });
+  G.cam.shake = Math.min(14, G.cam.shake + 5);
+  G.story.flags.roared = true;
+  for (const e of foes()) {
+    const d = dist(b.x, b.y, e.x, e.y);
+    if (d > 300) continue;
+    const power = (1 - d / 300) * (DEF[e.type].fearRoar || .2) * 1.35;
+    addFear(e, power);
+  }
+  // cubs run home when mother roars
+  G.cubs.forEach(c => { if (!c.safe) c.goHome = 9; });
+}
+
+/* ---------- sling ---------- */
+function doSling() {
+  const b = G.bear;
+  if (!G.started || G.paused || Dlg.open || b.slingT > 0) return;
+  if (!G.story.flags.slingUnlocked) { UI.toast('You have not made a sling yet.', 'info'); return; }
+  if (G.res.stone < 1) { UI.toast('No stones left! Break rocks, or build a Stone Cairn.', 'bad'); return; }
+  G.res.stone--; b.slingT = .8; cancelGather();
+  Sound.sling();
+  // aim at the nearest foe roughly ahead, otherwise straight forward
+  let best = null, bestScore = 1e9;
+  for (const e of foes()) {
+    const da = Math.abs(angDelta(b.a, Math.atan2(e.y - b.y, e.x - b.x)));
+    const d = dist(b.x, b.y, e.x, e.y);
+    if (da > .55 || d > 620) continue;
+    const s = d + da * 300;
+    if (s < bestScore) { bestScore = s; best = e; }
+  }
+  const a = best ? Math.atan2(best.y - b.y, best.x - b.x) : b.a;
+  G.shots.push({ x: b.x + Math.cos(a) * 26, y: b.y + Math.sin(a) * 26, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, life: 1.4, z: 26 });
+}
+
+function updateShots(dt) {
+  for (const s of G.shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    s.z = 26 + Math.sin((1.4 - s.life) * 3) * 8;
+    for (const e of foes()) {
+      if (dist(s.x, s.y, e.x, e.y) < e.r + 8) {
+        damageFoe(e, 19, s.x, s.y, .3); s.life = 0; Sound.hit(); break;
+      }
+    }
+  }
+  G.shots = G.shots.filter(s => s.life > 0);
+}
+
+/* ---------- the context action: gather, talk, feed, repair ---------- */
+function actionTarget(skipTalk) {
+  const b = G.bear;
+  // Tiers, most deliberate first: talking to a friend should never lose
+  // to a berry bush that happens to be standing behind him.
+  const tiers = [[], [], [], []];
+  const add = (tier, e, reach, k) => {
+    const d = dist(b.x, b.y, e.x, e.y) - (e.r || 0);
+    if (d < reach) tiers[tier].push({ e, kind: k, d });
+  };
+  for (const e of G.ents) {
+    if (e.dead) continue;
+    switch (e.type) {
+      case 'fox':   if (!skipTalk) add(0, e, 92, 'talk'); break;
+      case 'fire':  add(1, e, 62, G.res.wood > 0 ? 'feed' : 'feed-nowood'); break;
+      case 'cairn': add(1, e, 62, e.stones > 0 ? 'stones' : 'stones-empty'); break;
+      case 'stock': add(1, e, 62, 'stock'); break;
+      case 'den':   add(1, e, 62, G.den.hp < G.den.maxhp && G.res.wood > 0 ? 'repair' : 'den'); break;
+      default:
+        if (DEF[e.type].harvest && e.charges > 0) add(3, e, 58, 'gather');
+    }
+  }
+  // The shallows are terrain rather than an entity.
+  if (b.y < G.water.y1 + 70 && b.y > G.water.y0 - 40) {
+    tiers[2].push({ e: { x: b.x, y: G.water.y1, r: 0, type: 'water' }, kind: 'fish', d: 0 });
+  }
+  for (const tier of tiers) {
+    if (!tier.length) continue;
+    tier.sort((a, c) => a.d - c.d);
+    return { e: tier[0].e, kind: tier[0].kind };
+  }
+  return null;
+}
+
+function doAct(fromHold) {
+  if (!G.started || G.paused) return;
+  if (Dlg.open) { Dlg.next(); return; }
+  const t = actionTarget(fromHold);   // talking takes a deliberate tap
+  if (!t) { if (!fromHold) UI.toast('Nothing to do here. Get closer to something.', 'info'); return; }
+  const b = G.bear;
+  b.a = Math.atan2(t.e.y - b.y, t.e.x - b.x);
+  switch (t.kind) {
+    case 'talk': Story.talkToFox(); break;
+    case 'feed':
+      G.res.wood--; t.e.fuel = Math.min(48, t.e.fuel + 13); Sound.fire();
+      addFx({ kind: 'spark', x: t.e.x, y: t.e.y, life: .7 });
+      UI.toast('Fed the fire. It burns higher.', 'good'); G.story.flags.fedFire = true; break;
+    case 'feed-nowood': if (!fromHold) UI.toast('You need wood to feed the fire.', 'info'); break;
+    case 'stones':
+      { const take = Math.min(t.e.stones, 6); t.e.stones -= take; G.res.stone += take; Sound.pick();
+        UI.toast('Took ' + take + ' throwing stones from the cairn.', 'good'); } break;
+    case 'stones-empty': if (!fromHold) UI.toast('The cairn is empty — it fills up slowly.', 'info'); break;
+    case 'repair':
+      { const use = Math.min(G.res.wood, 3); G.res.wood -= use; G.den.hp = Math.min(G.den.maxhp, G.den.hp + use * 40);
+        Sound.build(); UI.toast('Patched the den with ' + use + ' wood.', 'good'); } break;
+    case 'den': if (!fromHold) UI.toast('The den is snug. Your cubs sleep here.', 'info'); break;
+    case 'stock': useStockpile(); break;
+    case 'fish': case 'gather': startGather(t.e, t.kind); break;
+  }
+}
+
+function useStockpile() {
+  const b = G.bear;
+  if (b.hp < b.maxhp * .75 && G.stockBerries > 0) {
+    G.stockBerries--; b.hp = Math.min(b.maxhp, b.hp + 26); Sound.pick();
+    UI.toast('Ate a pawful of berries. +26 health', 'good'); return;
+  }
+  const put = (G.res.berry || 0) + (G.res.fish || 0) * 2;
+  if (put <= 0) { UI.toast('Bring berries or fish here to add to the pile.', 'info'); return; }
+  G.stockBerries += put; G.res.berry = 0; G.res.fish = 0;
+  G.delivered = (G.delivered || 0) + put;
+  Sound.good(); addFx({ kind: 'spark', x: G.stock.x, y: G.stock.y, life: .8 });
+  UI.toast('Added ' + put + ' to the stockpile. (' + G.stockBerries + ' stored)', 'good');
+  G.story.flags.stocked = true;
+}
+
+function startGather(e, kind) {
+  const b = G.bear;
+  b.gatherTarget = e; b.gatherKind = kind;
+  b.gatherT = kind === 'fish' ? 1.8 : DEF[e.type].harvest.time;
+  b.gatherMax = b.gatherT;
+}
+function cancelGather() { G.bear.gatherTarget = null; G.bear.gatherT = 0; }
+
+function updateGather(dt) {
+  const b = G.bear;
+  b.gatherT -= dt;
+  if (b.gatherT % .34 < dt) { b.gatherKind === 'fish' ? Sound.blip() : Sound.chop(); }
+  if (b.gatherT > 0) return;
+  const e = b.gatherTarget;
+  if (b.gatherKind === 'fish') {
+    if (chance(.72)) { G.res.fish++; Sound.pick(); UI.toast('Caught a fish!', 'good'); G.story.flags.fished = true; }
+    else UI.toast('It wriggled away. Try again.', 'info');
+    b.gatherTarget = null;
+    if (IN.acting) doAct(true);
+    return;
+  }
+  const h = DEF[e.type].harvest;
+  G.res[h.res] += h.amount;
+  e.charges--;
+  Sound.pick();
+  addFx({ kind: 'pickup', x: e.x, y: e.y - 10, life: .8, text: '+' + h.amount + ' ' + h.res });
+  if (h.res === 'wood') G.story.flags.gotWood = true;
+  if (h.res === 'stone') G.story.flags.gotStone = true;
+  if (h.res === 'berry') G.story.flags.gotBerry = true;
+  if (e.charges <= 0) {
+    if (h.becomes) { e.type = h.becomes; e.r = DEF[e.type].r; }
+    else if (h.regrow) e.regrow = h.regrow;
+    else e.dead = true;
+  }
+  b.gatherTarget = null;
+  if (IN.acting) doAct(true);
+}
+
+/* ---------- building ---------- */
+function ghostPos() {
+  const b = G.bear;
+  return { x: b.x + Math.cos(b.a) * 96, y: b.y + Math.sin(b.a) * 96 };
+}
+function ghostOk() {
+  const key = G.build.sel;
+  if (!key) return false;
+  const p = ghostPos(), r = DEF[key].r;
+  if (p.x < 60 || p.y < 60 || p.x > WORLD.w - 60 || p.y > WORLD.h - 60) return false;
+  if (p.y < G.water.y1 + 20) return false;
+  for (const e of G.ents) {
+    if (e.dead) continue;
+    const t = e.type;
+    if (t === 'cub' || t === 'fox' || DEF[t].foe) continue;
+    if (dist(p.x, p.y, e.x, e.y) < r + e.r - 4) return false;
+  }
+  return canAfford(BUILDS[key].cost);
+}
+function toggleBuild() {
+  if (!G.started || G.paused || Dlg.open) return;
+  G.build.open = !G.build.open;
+  if (!G.build.open) G.build.sel = null;
+  UI.renderSheet();
+}
+function placeBuild() {
+  const key = G.build.sel;
+  if (!key || !ghostOk()) { Sound.bad(); UI.toast('No room there — back up a little.', 'bad'); return; }
+  spend(BUILDS[key].cost);
+  const p = ghostPos();
+  const extra = key === 'fire' ? { fuel: 26, frame: 0 } : key === 'cairn' ? { stones: 6, fill: 0 } : {};
+  const e = makeEnt(key, p.x, p.y, extra);
+  G.ents.push(e);
+  Sound.build();
+  addFx({ kind: 'spark', x: p.x, y: p.y, life: .8 });
+  UI.toast('Built a ' + BUILDS[key].name + '.', 'good');
+  G.story.flags['built_' + key] = (G.story.flags['built_' + key] || 0) + 1;
+  if (!canAfford(BUILDS[key].cost)) { G.build.sel = null; G.build.open = false; }
+  UI.renderSheet();
+}
+
+/* ---------- fear, damage, and being chased off ---------- */
+function addFear(e, n) {
+  e.fear = Math.min(1.6, (e.fear || 0) + n);
+  if (e.fear >= 1 && !e.flee) {
+    e.flee = true; e.carrying = e.carrying || false;
+    addFx({ kind: 'scare', x: e.x, y: e.y - 20, life: .9 });
+    if (e.type === 'squirrel') Sound.squeak();
+  }
+}
+function damageFoe(e, n, fx, fy, fear) {
+  e.hp -= n;
+  const a = Math.atan2(e.y - fy, e.x - fx);
+  e.x += Math.cos(a) * 16; e.y += Math.sin(a) * 16;
+  e.hurt = .25;
+  addFx({ kind: 'spark', x: e.x, y: e.y - 8, life: .4 });
+  addFear(e, fear || .2);
+  if (e.hp <= 0) {
+    // Nothing dies in the Deepwood — beaten animals turn tail and run.
+    e.hp = 1; addFear(e, 2);
+    e.speedBoost = 1.5;
+  }
+}
+
+/* ---------- enemy behaviour ---------- */
+function nearestCub() {
+  let best = null, bd = 1e9;
+  for (const c of G.cubs) { if (c.safe) continue; const d = dist(c.x, c.y, G.den.x, G.den.y); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function foeTarget(e) {
+  const b = G.bear;
+  if (e.type === 'squirrel') {
+    if (e.carrying) return null;
+    if (G.stockBerries > 0) return G.stock;
+    return b;
+  }
+  if (e.type === 'wolf') {
+    let best = null, bd = 1e9;
+    for (const c of G.cubs) { if (c.safe) continue; const d = dist(e.x, e.y, c.x, c.y); if (d < bd) { bd = d; best = c; } }
+    const db = dist(e.x, e.y, b.x, b.y);
+    if (db < 170 || !best) return b;
+    return best;
+  }
+  return b;   // the mountain lion is only interested in Bramble
+}
+
+function updateFoe(e, dt) {
+  const d = DEF[e.type];
+  e.fear = Math.max(0, (e.fear || 0) - dt * .1);
+  e.hurt = Math.max(0, (e.hurt || 0) - dt);
+  e.cool = Math.max(0, (e.cool || 0) - dt);
+
+  // fire is frightening — the bigger the blaze, the wider the ring
+  let repx = 0, repy = 0;
+  for (const f of fires()) {
+    const rad = fireRadius(f), dd = dist(e.x, e.y, f.x, f.y);
+    if (dd < rad) {
+      const near = 1 - dd / rad;
+      let power = d.fearFire;
+      if (e.type === 'lion') power = f.fuel > 30 ? 1.15 : .18;  // only a big blaze turns a lion
+      e.fear = Math.min(1.6, e.fear + dt * power * .95 * (0.4 + near));
+      const a = Math.atan2(e.y - f.y, e.x - f.x);
+      repx += Math.cos(a) * near * 2.2; repy += Math.sin(a) * near * 2.2;
+      if (!e.flee && e.fear >= 1) addFear(e, .01);
+    }
+  }
+
+  let speed = d.speed * (e.speedBoost || 1);
+
+  if (e.flee) {
+    // run for the treeline and out of the level
+    const a = Math.atan2(e.y - G.den.y, e.x - G.den.x);
+    e.x += Math.cos(a) * speed * 1.25 * dt; e.y += Math.sin(a) * speed * 1.25 * dt;
+    e.a = a;
+    e.bob += dt * 14;
+    if (e.x < 30 || e.y < 30 || e.x > WORLD.w - 30 || e.y > WORLD.h - 30 || dist(e.x, e.y, G.den.x, G.den.y) > 1150) {
+      e.dead = true; G.chased++;
+      if (e.carrying) { G.stolen++; }
+    }
+    return;
+  }
+
+  const tgt = foeTarget(e);
+  if (!tgt) { addFear(e, 2); return; }
+
+  const ta = Math.atan2(tgt.y - e.y, tgt.x - e.x);
+  let mx = Math.cos(ta) + repx, my = Math.sin(ta) + repy;
+
+  // circle the prey a little instead of charging in a straight line
+  if (e.type !== 'squirrel') {
+    const wob = Math.sin(G.t * 1.4 + e.id) * .35;
+    const c = Math.cos(wob), s = Math.sin(wob);
+    const nx = mx * c - my * s, ny = mx * s + my * c;
+    mx = nx; my = ny;
+  }
+  const m = Math.hypot(mx, my) || 1;
+  const px = e.x, py = e.y;
+  e.x += mx / m * speed * dt; e.y += my / m * speed * dt;
+  e.a = Math.atan2(my, mx);
+  e.bob += dt * (8 + speed * .04);
+
+  // walls: whatever they bump into, they chew on
+  const bumped = collideWorld(e, dt);
+  if (bumped && (bumped.type === 'fence' || bumped.type === 'cairn')) {
+    if (e.cool <= 0) {
+      e.cool = d.rate;
+      bumped.hp -= d.dmg * 1.4;
+      Sound.chop();
+      addFx({ kind: 'spark', x: bumped.x, y: bumped.y - 10, life: .4 });
+      if (bumped.hp <= 0) { bumped.dead = true; UI.toast('A ' + bumped.type + ' was torn down!', 'bad'); }
+    }
+  }
+  if (Math.hypot(e.x - px, e.y - py) < speed * dt * .25) e.stuck = (e.stuck || 0) + dt; else e.stuck = 0;
+  if (e.stuck > 3.5) { e.x += rnd(60, -60); e.y += rnd(60, -60); e.stuck = 0; }
+
+  // attacking
+  const dd = dist(e.x, e.y, tgt.x, tgt.y) - (tgt.r || 0);
+  if (dd < d.hitR && e.cool <= 0) {
+    e.cool = d.rate;
+    if (tgt === G.bear) { hurtBear(d.dmg); }
+    else if (tgt === G.stock) {
+      if (G.stockBerries > 0) {
+        G.stockBerries--; e.carrying = true; e.flee = true;
+        Sound.squeak(); UI.toast('A squirrel grabbed a mouthful of berries!', 'bad');
+        addFx({ kind: 'scare', x: e.x, y: e.y - 16, life: .8 });
+      }
+    } else if (tgt.type === 'cub') {
+      tgt.hp -= d.dmg; tgt.scared = 3; tgt.goHome = 12;
+      Sound.bad(); G.cam.shake = Math.min(14, G.cam.shake + 5);
+      addFx({ kind: 'spark', x: tgt.x, y: tgt.y - 8, life: .4 });
+      if (tgt.hp <= 0) {
+        tgt.hp = tgt.maxhp; tgt.safe = true; G.cubsHurt++;
+        UI.toast('A cub was hurt and hid in the den!', 'bad');
+      }
+    } else if (tgt === G.den) {
+      G.den.hp -= d.dmg; G.cam.shake = Math.min(10, G.cam.shake + 3);
+    }
+  }
+}
+
+function fireRadius(f) { return 140 + Math.min(f.fuel, 40) * 3.4; }
+
+/* ---------- cubs ---------- */
+function updateCub(c, dt) {
+  if (c.safe) { c.x = G.den.x; c.y = G.den.y - 20; return; }
+  c.goHome = Math.max(0, (c.goHome || 0) - dt);
+  c.scared = Math.max(0, (c.scared || 0) - dt);
+  let danger = null, bd = 260;
+  for (const f of foes()) { if (f.flee) continue; const d = dist(f.x, f.y, c.x, c.y); if (d < bd) { bd = d; danger = f; } }
+  let tx, ty;
+  if (danger || c.goHome > 0) { tx = c.home.x; ty = c.home.y; }
+  else {
+    c.wander += rnd(1.6, -1.6) * dt;
+    tx = c.home.x + Math.cos(c.wander) * 90; ty = c.home.y + Math.sin(c.wander) * 70;
+  }
+  const a = Math.atan2(ty - c.y, tx - c.x), d = dist(c.x, c.y, tx, ty);
+  if (d > 12) {
+    const sp = (danger ? 150 : 62);
+    c.x += Math.cos(a) * sp * dt; c.y += Math.sin(a) * sp * dt;
+    c.a = a; c.bob += dt * 8;
+  }
+  if (danger && d < 26) { /* huddled at the den mouth */ }
+  collideWorld(c, dt);
+}
+
+/* ---------- fires, cairns, regrowth ---------- */
+function updateProps(dt) {
+  for (const e of G.ents) {
+    if (e.dead) continue;
+    if (e.type === 'fire') {
+      e.fuel = Math.max(0, e.fuel - dt * (0.55 + (G.time.k > .5 ? 0 : .1)));
+      e.frame = (e.frame + dt * 9) % 3;
+      if (e.fuel > 0 && chance(dt * 2.2)) addFx({ kind: 'ember', x: e.x + rnd(14, -14), y: e.y - 10, life: 1.1 });
+      if (e.fuel > 0 && chance(dt * .6)) Sound.fire();
+      if (e.fuel <= 0 && !e.warned) { e.warned = true; UI.toast('A campfire has burned out. Feed it wood!', 'bad'); }
+      if (e.fuel > 0) e.warned = false;
+    } else if (e.type === 'cairn') {
+      e.fill = (e.fill || 0) + dt;
+      if (e.fill > 7 && e.stones < 10) { e.fill = 0; e.stones++; }
+    } else if (e.regrow > 0) {
+      e.regrow -= dt;
+      if (e.regrow <= 0) { e.charges = DEF[e.type].harvest.charges; }
+    }
+  }
+  G.ents = G.ents.filter(e => !e.dead);
+}
+
+/* ---------- spawning waves ---------- */
+function spawnWave(type, n, dirDeg, spreadDeg, radius) {
+  const base = dirDeg * Math.PI / 180, spread = (spreadDeg || 40) * Math.PI / 180;
+  for (let i = 0; i < n; i++) {
+    const a = base + rnd(spread, -spread);
+    const rad = (radius || 880) + rnd(90);
+    const x = clamp(G.den.x + Math.cos(a) * rad, 60, WORLD.w - 60);
+    const y = clamp(G.den.y + Math.sin(a) * rad, 60, WORLD.h - 60);
+    const e = makeEnt(type, x, y, { fear: 0, flee: false, cool: rnd(1) });
+    G.ents.push(e);
+  }
+  if (type === 'wolf') Sound.howl();
+  if (type === 'lion') Sound.growl();
+}
+function foesLeft() { return foes().filter(e => !e.flee).length; }
+
+/* ==================================================================
+   9. RENDERING — shared setup
+   ================================================================== */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let VW = 0, VH = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = Math.floor(cv.clientWidth); VH = Math.floor(cv.clientHeight);
+  cv.width = Math.floor(VW * DPR); cv.height = Math.floor(VH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+}
+addEventListener('resize', () => setTimeout(resize, 60));
+addEventListener('orientationchange', () => setTimeout(resize, 250));
+
+// A patch of forest floor, tiled under the map camera.
+const groundTile = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#3d5f2e'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 260; i++) {
+    const px = hashRnd(i * 1.7) * 128, py = hashRnd(i * 3.3) * 128, s = 1 + hashRnd(i * 5.1) * 2.6;
+    x.fillStyle = ['#456a33', '#365427', '#4c7538', '#3a5a2b'][i % 4];
+    x.fillRect(px, py, s, s * 1.5);
+  }
+  for (let i = 0; i < 26; i++) {
+    x.strokeStyle = 'rgba(90,130,60,.35)'; x.lineWidth = 1;
+    const px = hashRnd(i * 9.1) * 128, py = hashRnd(i * 11.3) * 128;
+    x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 3, py - 5, px + 1, py - 9); x.stroke();
+  }
+  return c;
+})();
+let groundPat = null;
+
+// colours of the sky and the light, from bright noon to deep night
+function timeColors(k) {
+  const mix = (a, b) => a.map((v, i) => Math.round(lerp(v, b[i], k)));
+  const rgb = a => `rgb(${a[0]},${a[1]},${a[2]})`;
+  return {
+    skyTop: rgb(mix([116, 178, 214], [10, 16, 38])),
+    skyBot: rgb(mix([197, 222, 232], [42, 44, 78])),
+    ground: rgb(mix([61, 95, 46], [16, 30, 22])),
+    ground2: rgb(mix([44, 72, 34], [10, 20, 16])),
+    haze: rgb(mix([176, 205, 200], [30, 36, 58])),
+    tint: `rgba(${Math.round(lerp(255, 40, k))},${Math.round(lerp(250, 60, k))},${Math.round(lerp(235, 120, k))},${(k * 0.52).toFixed(3)})`
+  };
+}
+
+function shadowUnder(x, y, rx, ry, alpha) {
+  ctx.globalAlpha = alpha === undefined ? .28 : alpha;
+  ell(ctx, x, y, rx, ry, 'rgba(10,16,10,1)');
+  ctx.globalAlpha = 1;
+}
+
+/* ==================================================================
+   9a. THE MAP CAMERA — looking down on the clearing
+   ================================================================== */
+function drawTop() {
+  const cam = G.cam, sc = clamp(Math.min(VW, VH) / 360, .75, 1.7);
+  const C = timeColors(G.time.k);
+  ctx.save();
+  ctx.translate(VW / 2, VH / 2); ctx.scale(sc, sc);
+  const shake = G.cam.shake;
+  ctx.translate(-cam.x + rnd(shake, -shake), -cam.y + rnd(shake, -shake));
+
+  const vw = VW / sc, vh = VH / sc;
+  const x0 = cam.x - vw / 2 - 80, y0 = cam.y - vh / 2 - 80, x1 = cam.x + vw / 2 + 80, y1 = cam.y + vh / 2 + 80;
+
+  // floor
+  if (!groundPat) groundPat = ctx.createPattern(groundTile, 'repeat');
+  ctx.fillStyle = groundPat;
+  ctx.save(); ctx.translate(x0 - (x0 % 128), y0 - (y0 % 128));
+  ctx.fillRect(0, 0, vw + 300, vh + 300); ctx.restore();
+  ctx.fillStyle = C.ground; ctx.globalAlpha = .35; ctx.fillRect(x0, y0, vw + 160, vh + 160); ctx.globalAlpha = 1;
+
+  // a paler clearing around the den
+  const cg = ctx.createRadialGradient(G.den.x, G.den.y, 60, G.den.x, G.den.y, 420);
+  cg.addColorStop(0, 'rgba(120,150,80,.30)'); cg.addColorStop(1, 'rgba(120,150,80,0)');
+  ctx.fillStyle = cg; ctx.fillRect(G.den.x - 430, G.den.y - 430, 860, 860);
+
+  // the stream along the north edge
+  if (y0 < G.water.y1 + 40) {
+    const g = ctx.createLinearGradient(0, G.water.y0 - 20, 0, G.water.y1 + 20);
+    g.addColorStop(0, '#2c5a6b'); g.addColorStop(.5, '#3d87a0'); g.addColorStop(1, '#2c5a6b');
+    ctx.fillStyle = g; ctx.fillRect(x0, G.water.y0, vw + 200, G.water.y1 - G.water.y0);
+    ctx.strokeStyle = 'rgba(200,235,245,.35)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const wy = G.water.y0 + 18 + (i * 11) % (G.water.y1 - G.water.y0 - 26);
+      const wx = x0 + ((i * 173 + G.t * 26) % (vw + 200));
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 14, wy - 4, wx + 28, wy); ctx.stroke();
+    }
+  }
+
+  // firelight pools
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of fires()) {
+    const rad = fireRadius(f) * (0.9 + 0.06 * Math.sin(G.t * 7));
+    const g = ctx.createRadialGradient(f.x, f.y, 8, f.x, f.y, rad);
+    const s = 0.10 + G.time.k * 0.30;
+    g.addColorStop(0, `rgba(255,190,110,${s})`); g.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = g; ctx.fillRect(f.x - rad, f.y - rad, rad * 2, rad * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  // everything that stands on the ground, painted back to front
+  const vis = G.ents.filter(e => !e.dead && e.x > x0 - 120 && e.x < x1 + 120 && e.y > y0 - 160 && e.y < y1 + 160);
+  vis.push(G.bear);
+  vis.sort((a, b) => a.y - b.y);
+  for (const e of vis) drawEntTop(e);
+
+  // arrows and projectiles
+  for (const s of G.shots) { ell(ctx, s.x, s.y - s.z * .3, 5, 4, '#cdd5db'); }
+
+  // build ghost
+  if (G.build.sel) {
+    const p = ghostPos(), ok = ghostOk(), d = DEF[G.build.sel];
+    ctx.globalAlpha = .55;
+    const sp = SPR[d.top];
+    ctx.drawImage(sp.c, p.x - sp.w / 2, p.y - sp.h * .62, sp.w, sp.h);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = ok ? '#8fd06a' : '#e2503f'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, d.r + 6, (d.r + 6) * .7, 0, 0, TAU); ctx.stroke();
+    if (G.build.sel === 'fire') {
+      ctx.strokeStyle = 'rgba(255,170,90,.5)'; ctx.setLineDash([8, 8]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 226, 226 * .8, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  drawFx(false);
+
+  // night
+  if (G.time.k > 0.02) {
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = `rgba(${Math.round(lerp(255, 46, G.time.k))},${Math.round(lerp(255, 58, G.time.k))},${Math.round(lerp(255, 116, G.time.k))},1)`;
+    ctx.fillRect(x0, y0, vw + 200, vh + 200);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+
+  drawEdgeMarkers(sc);
+  drawFoeMarkers(sc);
+  drawCompassTop();
+  drawVignette();
+}
+
+// The map is always north-up; say so quietly in the corner.
+function drawCompassTop() {
+  const x = 24 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safeL')) || 0);
+  const y = VH * .40;
+  ctx.save(); ctx.globalAlpha = .5;
+  ctx.strokeStyle = '#9fdcff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.lineTo(x, y - 12); ctx.stroke();
+  poly(ctx, [[x, y - 18], [x - 5, y - 8], [x + 5, y - 8]], '#9fdcff');
+  ctx.fillStyle = '#9fdcff'; ctx.textAlign = 'center'; ctx.font = 'bold 12px ui-rounded, system-ui, sans-serif';
+  ctx.fillText('N', x, y + 26);
+  ctx.restore();
+}
+
+function drawEntTop(e) {
+  const d = DEF[e.type] || {}, isBear = e === G.bear;
+  const name = isBear ? 'bear_top' : d.top;
+  let spName = name;
+  if (e.type === 'fire') spName = e.fuel > 0 ? 'fire_top' + Math.floor(e.frame) : 'firecold_top';
+  if (e.type === 'bush') spName = e.charges > 0 ? 'bushb_top' : 'bush_top';
+  const sp = SPR[spName];
+  if (!sp) return;
+
+  const bobA = (e.type === 'squirrel' || e.type === 'wolf' || e.type === 'lion' || e.type === 'cub' || e.type === 'fox' || isBear);
+  const bob = bobA ? Math.sin((isBear ? G.bear.walk : e.bob || 0)) * 1.6 : 0;
+  shadowUnder(e.x, e.y + (d.r || 12) * .35, (sp.w * .42), (sp.h * .26), e.type === 'tree' || e.type === 'pine' ? .22 : .3);
+
+  ctx.save();
+  ctx.translate(e.x, e.y + bob);
+  if (d.foe || e.type === 'cub' || e.type === 'fox' || isBear) ctx.rotate((e.a || 0));
+  if (e.hurt > 0 || (isBear && G.bear.hurtT > 0.35)) ctx.filter = 'brightness(2.2) saturate(.4)';
+  ctx.drawImage(sp.c, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+  ctx.filter = 'none';
+  ctx.restore();
+
+  // little state badges
+  if (d.foe && e.flee) floatIcon(e.x, e.y - sp.h * .55, '💨');
+  else if (d.foe && e.fear > .45) floatIcon(e.x, e.y - sp.h * .55, '❗');
+  if (e.type === 'fox' && !Dlg.open && dist(e.x, e.y, G.bear.x, G.bear.y) < 260) floatIcon(e.x, e.y - 34, '💬');
+  if (e.type === 'stock') {
+    ctx.fillStyle = '#f4ecdd'; ctx.font = 'bold 15px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🫐 ' + G.stockBerries, e.x, e.y - 34);
+  }
+  if (e.type === 'den' && G.den.hp < G.den.maxhp) hpBar(e.x, e.y - 58, 70, G.den.hp / G.den.maxhp);
+  if (e.type === 'fence' && e.hp < e.maxhp) hpBar(e.x, e.y - 26, 46, e.hp / e.maxhp);
+  if (e.type === 'fire') {
+    ctx.fillStyle = e.fuel > 0 ? '#ffd08a' : '#9aa3a8';
+    ctx.font = 'bold 13px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(e.fuel > 0 ? '🔥 ' + Math.ceil(e.fuel) : 'cold', e.x, e.y - 36);
+  }
+  if (e.type === 'cairn' && e.stones > 0) {
+    ctx.fillStyle = '#cdd5db'; ctx.font = 'bold 13px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🪨 ' + e.stones, e.x, e.y - 30);
+  }
+  if (e.type === 'cub' && !e.safe && e.hp < e.maxhp) hpBar(e.x, e.y - 24, 34, e.hp / e.maxhp);
+  if (d.foe && !e.flee && e.hp < e.maxhp) hpBar(e.x, e.y - sp.h * .5 - 6, 34, e.hp / e.maxhp);
+}
+
+function hpBar(x, y, w, f) {
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(ctx, x - w / 2, y, w, 6, 3, 'rgba(0,0,0,.55)');
+  rr(ctx, x - w / 2 + 1, y + 1, (w - 2) * clamp(f, 0, 1), 4, 2, f > .5 ? '#8fd06a' : f > .25 ? '#f2c14e' : '#e2503f');
+}
+function floatIcon(x, y, ch) {
+  ctx.font = '17px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(ch, x, y + Math.sin(G.t * 4) * 2);
+}
+
+/* ==================================================================
+   9b. THE BEAR'S EYES — first-person view.
+   Everything is a billboard: sprites scaled by distance and dropped
+   onto a projected ground plane. Cheap enough for a phone, and it
+   still feels like standing in the woods.
+   ================================================================== */
+const FP = { fov: 74 * Math.PI / 180, camH: 44, focal: 500, horizon: 0, cos: 1, sin: 0, x: 0, y: 0, far: 1250 };
+
+function fpSetup() {
+  // A tall phone screen needs a wider lens or you feel like you are
+  // looking down a drainpipe.
+  FP.fov = (VW / VH < 0.85 ? 92 : 76) * Math.PI / 180;
+  FP.focal = (VW / 2) / Math.tan(FP.fov / 2);
+  FP.horizon = VH * 0.46 + G.cam.pitch;
+  const b = G.bear;
+  FP.x = b.x; FP.y = b.y;
+  FP.cos = Math.cos(b.a); FP.sin = Math.sin(b.a);
+  FP.bobY = Math.sin(b.walk * 2) * 2.2;
+}
+function fpProject(wx, wy) {
+  const dx = wx - FP.x, dy = wy - FP.y;
+  const f = dx * FP.cos + dy * FP.sin;
+  const r = -dx * FP.sin + dy * FP.cos;
+  if (f < 14) return null;
+  return { f, sx: VW / 2 + FP.focal * r / f, sy: FP.horizon + FP.focal * FP.camH / f + FP.bobY, k: FP.focal / f };
+}
+
+function drawFP() {
+  fpSetup();
+  const C = timeColors(G.time.k), hz = FP.horizon;
+
+  // --- sky ---
+  const g = ctx.createLinearGradient(0, 0, 0, hz);
+  g.addColorStop(0, C.skyTop); g.addColorStop(1, C.skyBot);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, hz + 2);
+
+  // stars and the moon after dark
+  if (G.time.k > .35) {
+    ctx.globalAlpha = (G.time.k - .35) / .65;
+    for (let i = 0; i < 70; i++) {
+      const wa = hashRnd(i * 2.7) * TAU;
+      const d = angDelta(G.bear.a, wa);
+      if (Math.abs(d) > FP.fov / 2 + .2) continue;
+      const sx = VW / 2 + Math.tan(d) * FP.focal, sy = hashRnd(i * 5.3) * hz * .8;
+      ctx.fillStyle = '#f4ecdd'; ctx.fillRect(sx, sy, 1.8, 1.8);
+    }
+    const md = angDelta(G.bear.a, -2.1);
+    if (Math.abs(md) < FP.fov / 2 + .3) ell(ctx, VW / 2 + Math.tan(md) * FP.focal, hz * .28, 22, 22, 'rgba(244,236,221,.92)');
+    ctx.globalAlpha = 1;
+  } else {
+    const sd = angDelta(G.bear.a, -1.0);
+    if (Math.abs(sd) < FP.fov / 2 + .3) {
+      const sx = VW / 2 + Math.tan(sd) * FP.focal;
+      const sg = ctx.createRadialGradient(sx, hz * .22, 4, sx, hz * .22, 120);
+      sg.addColorStop(0, 'rgba(255,248,214,.95)'); sg.addColorStop(1, 'rgba(255,240,190,0)');
+      ctx.fillStyle = sg; ctx.fillRect(sx - 130, hz * .22 - 130, 260, 260);
+    }
+  }
+
+  // --- a ragged treeline on the horizon ---
+  ctx.fillStyle = `rgba(${Math.round(lerp(38, 8, G.time.k))},${Math.round(lerp(64, 18, G.time.k))},${Math.round(lerp(44, 26, G.time.k))},1)`;
+  ctx.beginPath(); ctx.moveTo(0, hz + 2);
+  for (let sx = 0; sx <= VW; sx += 8) {
+    const wa = G.bear.a + Math.atan((sx - VW / 2) / FP.focal);
+    const n = hashRnd(Math.floor(wa * 22) * 3.1) * .6 + hashRnd(Math.floor(wa * 9) * 7.7) * .4;
+    ctx.lineTo(sx, hz - 8 - n * Math.min(70, VH * .1));
+  }
+  ctx.lineTo(VW, hz + 2); ctx.closePath(); ctx.fill();
+
+  // --- ground ---
+  const gg = ctx.createLinearGradient(0, hz, 0, VH);
+  gg.addColorStop(0, C.ground2); gg.addColorStop(.35, C.ground); gg.addColorStop(1, C.ground2);
+  ctx.fillStyle = gg; ctx.fillRect(0, hz, VW, VH - hz);
+
+  // --- the stream, drawn as a strip of the ground plane ---
+  if (Math.abs(G.bear.y - G.water.y1) < FP.far) {
+    for (let x = -1500; x < 1500; x += 120) {
+      const p1 = fpProject(G.bear.x + x, G.water.y0), p2 = fpProject(G.bear.x + x + 130, G.water.y0);
+      const p3 = fpProject(G.bear.x + x + 130, G.water.y1), p4 = fpProject(G.bear.x + x, G.water.y1);
+      if (!p1 || !p2 || !p3 || !p4) continue;
+      if (Math.min(p1.f, p2.f, p3.f, p4.f) > FP.far) continue;
+      ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy); ctx.closePath();
+      ctx.fillStyle = G.time.k > .5 ? '#1d3b4a' : '#3d87a0'; ctx.fill();
+      ctx.strokeStyle = 'rgba(200,235,245,.18)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+
+  // --- grass tufts on a fixed world grid, so the ground moves with you ---
+  const cell = 62, gx0 = Math.floor((G.bear.x - 620) / cell), gx1 = Math.ceil((G.bear.x + 620) / cell);
+  const gy0 = Math.floor((G.bear.y - 620) / cell), gy1 = Math.ceil((G.bear.y + 620) / cell);
+  const tuft = SPR.grass_side, fern = SPR.fern_side;
+  for (let gx = gx0; gx <= gx1; gx++) {
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const h1 = hashRnd(gx * 12.9898 + gy * 78.233), h2 = hashRnd(gx * 39.34 + gy * 11.13);
+      if (h1 > .62) continue;
+      const wx = (gx + h1) * cell, wy = (gy + h2) * cell;
+      if (wy < G.water.y1 + 20) continue;
+      const p = fpProject(wx, wy);
+      if (!p || p.f > 560 || p.sx < -120 || p.sx > VW + 120) continue;
+      const s = h2 > .5 ? fern : tuft;
+      const hgt = s.h * p.k, wid = s.w * p.k;
+      ctx.globalAlpha = clamp(1.2 - p.f / 560, .18, 1);
+      ctx.drawImage(s.c, p.sx - wid / 2, p.sy - hgt, wid, hgt);
+    }
+  }
+  // leaf litter right under your nose
+  const lc = 26;
+  for (let gx = Math.floor((G.bear.x - 190) / lc); gx <= Math.ceil((G.bear.x + 190) / lc); gx++) {
+    for (let gy = Math.floor((G.bear.y - 190) / lc); gy <= Math.ceil((G.bear.y + 190) / lc); gy++) {
+      const h1 = hashRnd(gx * 4.77 + gy * 21.31), h2 = hashRnd(gx * 8.13 + gy * 3.97);
+      if (h1 > .55) continue;
+      const p = fpProject((gx + h1) * lc, (gy + h2) * lc);
+      if (!p || p.f > 190 || p.sx < -30 || p.sx > VW + 30) continue;
+      ctx.globalAlpha = clamp(1 - p.f / 190, .1, .7);
+      ell(ctx, p.sx, p.sy, 5 * p.k, 2.4 * p.k, h2 > .5 ? '#6b8f43' : '#7a6034', h1 * 3);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // --- everything else, far to near ---
+  const list = [];
+  for (const e of G.ents) {
+    if (e.dead) continue;
+    const p = fpProject(e.x, e.y);
+    if (!p || p.f > FP.far) continue;
+    const margin = (DEF[e.type].h || 40) * p.k;
+    if (p.sx < -margin || p.sx > VW + margin) continue;
+    list.push({ e, p });
+  }
+  list.sort((a, b) => b.p.f - a.p.f);
+  for (const it of list) drawEntFP(it.e, it.p);
+
+  // ghost of the thing you are about to build
+  if (G.build.sel) {
+    const gp = ghostPos(), p = fpProject(gp.x, gp.y);
+    if (p) {
+      const d = DEF[G.build.sel], sp = SPR[d.side];
+      const hgt = d.h * p.k, wid = sp.w / sp.h * hgt;
+      ctx.globalAlpha = .55; ctx.drawImage(sp.c, p.sx - wid / 2, p.sy - hgt, wid, hgt); ctx.globalAlpha = 1;
+      ctx.strokeStyle = ghostOk() ? '#8fd06a' : '#e2503f'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(p.sx, p.sy, d.r * p.k, d.r * p.k * .4, 0, 0, TAU); ctx.stroke();
+    }
+  }
+
+  // stones in flight
+  for (const s of G.shots) {
+    const p = fpProject(s.x, s.y);
+    if (!p) continue;
+    const r = 7 * p.k;
+    ell(ctx, p.sx, p.sy - s.z * p.k, r, r, '#cdd5db');
+  }
+
+  drawFx(true);
+
+  // --- firelight and haze ---
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of fires()) {
+    const p = fpProject(f.x, f.y);
+    if (!p) continue;
+    const rad = clamp(fireRadius(f) * p.k * .9, 30, VW);
+    const gr = ctx.createRadialGradient(p.sx, p.sy - 30 * p.k, 4, p.sx, p.sy - 30 * p.k, rad);
+    const s = .12 + G.time.k * .34;
+    gr.addColorStop(0, `rgba(255,190,110,${s})`); gr.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = gr; ctx.fillRect(p.sx - rad, p.sy - rad - 30 * p.k, rad * 2, rad * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  const hg = ctx.createLinearGradient(0, hz - VH * .10, 0, hz + VH * .26);
+  hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(.30, C.haze); hg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = .42; ctx.fillStyle = hg; ctx.fillRect(0, hz - VH * .11, VW, VH * .38); ctx.globalAlpha = 1;
+
+  drawCompassFP();
+  drawFoeMarkers(1);
+  drawPaws();
+  drawFPMarkers();
+  drawVignette();
+}
+
+function drawEntFP(e, p) {
+  const d = DEF[e.type];
+  let spName = d.side;
+  if (e.type === 'fire') spName = e.fuel > 0 ? 'fire_side' + Math.floor(e.frame) : 'firecold_side';
+  if (e.type === 'bush') spName = e.charges > 0 ? 'bushb_side' : 'bush_side';
+  const sp = SPR[spName]; if (!sp) return;
+
+  const hgt = d.h * p.k, wid = sp.w / sp.h * hgt;
+  const bob = (d.foe || e.type === 'cub' || e.type === 'fox') ? Math.abs(Math.sin(e.bob || 0)) * hgt * .04 : 0;
+
+  // shadow on the ground, sized by the footprint on the map
+  const shR = (d.r || 14) * p.k * 1.15;
+  ctx.globalAlpha = clamp(.30 - p.f / 4000, .12, .30);
+  ell(ctx, p.sx, p.sy, shR, shR * .34, 'rgba(8,14,8,1)');
+  ctx.globalAlpha = 1;
+
+  // creatures face you or show a flank depending on which way they are heading
+  let flip = false;
+  if (d.foe || e.type === 'cub' || e.type === 'fox') {
+    const rel = angDelta(G.bear.a, e.a || 0);
+    flip = rel > 0;
+  }
+  ctx.save();
+  if (e.hurt > 0) ctx.filter = 'brightness(2.2) saturate(.5)';
+  if (flip) { ctx.translate(p.sx, 0); ctx.scale(-1, 1); ctx.drawImage(sp.c, -wid / 2, p.sy - hgt - bob, wid, hgt); }
+  else ctx.drawImage(sp.c, p.sx - wid / 2, p.sy - hgt - bob, wid, hgt);
+  ctx.restore();
+  ctx.filter = 'none';
+
+  // labels float above things that matter
+  const top = p.sy - hgt - bob - 6;
+  const fs = clamp(15 * p.k * 1.6, 9, 20);
+  ctx.textAlign = 'center'; ctx.font = `bold ${fs}px ui-rounded, system-ui, sans-serif`;
+  if (d.foe && !e.flee && e.hp < e.maxhp) hpBar(p.sx, top - 8, clamp(46 * p.k * 1.4, 22, 60), e.hp / e.maxhp);
+  if (d.foe && e.flee) { ctx.fillStyle = '#9fdcff'; ctx.fillText('💨', p.sx, top - 12); }
+  else if (d.foe && e.fear > .45) { ctx.fillStyle = '#f2c14e'; ctx.fillText('❗', p.sx, top - 12); }
+  if (e.type === 'fox' && p.f < 320) { ctx.fillStyle = '#f4ecdd'; ctx.fillText('💬 Rustle', p.sx, top - 10); }
+  if (e.type === 'stock') { ctx.fillStyle = '#f4ecdd'; ctx.fillText('🫐 ' + G.stockBerries, p.sx, top - 8); }
+  if (e.type === 'fire') { ctx.fillStyle = e.fuel > 0 ? '#ffd08a' : '#9aa3a8'; ctx.fillText(e.fuel > 0 ? '🔥 ' + Math.ceil(e.fuel) : 'cold', p.sx, top - 8); }
+  if (e.type === 'cairn' && e.stones > 0) { ctx.fillStyle = '#cdd5db'; ctx.fillText('🪨 ' + e.stones, p.sx, top - 8); }
+  if (e.type === 'den' && G.den.hp < G.den.maxhp) hpBar(p.sx, top - 8, 70, G.den.hp / G.den.maxhp);
+  if (e.type === 'fence' && e.hp < e.maxhp) hpBar(p.sx, top - 6, clamp(50 * p.k, 20, 60), e.hp / e.maxhp);
+  if (e.type === 'cub' && !e.safe) { ctx.fillStyle = '#ffd08a'; ctx.fillText('cub', p.sx, top - 8); }
+  if (DEF[e.type].harvest && e.charges > 0 && p.f < 150) { ctx.fillStyle = '#8fd06a'; ctx.fillText('•', p.sx, top - 6); }
+}
+
+// Cardinal points painted along the horizon.
+function drawCompassFP() {
+  const pts = [['N', -Math.PI / 2], ['E', 0], ['S', Math.PI / 2], ['W', Math.PI]];
+  ctx.textAlign = 'center'; ctx.font = 'bold 13px ui-rounded, system-ui, sans-serif';
+  for (const [ch, wa] of pts) {
+    const rel = angDelta(G.bear.a, wa);
+    if (Math.abs(rel) > FP.fov / 2 - .04) continue;
+    const sx = VW / 2 + Math.tan(rel) * FP.focal;
+    ctx.globalAlpha = .55;
+    ctx.fillStyle = ch === 'N' ? '#9fdcff' : '#f4ecdd';
+    ctx.fillText(ch, sx, FP.horizon - 4);
+    ctx.fillRect(sx - .5, FP.horizon - 2, 1, 5);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// Bramble's own paws at the bottom of the screen.
+function drawPaws() {
+  const b = G.bear, sw = b.swatT > 0 ? (0.5 - b.swatT) / 0.5 : -1;
+  const bobY = Math.sin(b.walk) * 7, bobX = Math.cos(b.walk * .5) * 6;
+  const pawW = clamp(Math.min(VW * .34, VH * .26), 90, 210), pawH = pawW * .60;
+  const drawPaw = (cx, cy, rot, scale) => {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(scale, scale);
+    ell(ctx, 0, 0, pawW * .5, pawH * .5, '#6f4b2e');
+    ell(ctx, 0, pawH * .06, pawW * .34, pawH * .3, '#8a6440');
+    for (let i = 0; i < 4; i++) {
+      const a = -1.05 + i * .58;
+      ell(ctx, Math.cos(a) * pawW * .42, -pawH * .3 + Math.sin(a) * 6, pawW * .1, pawH * .16, '#7d5837');
+      ell(ctx, Math.cos(a) * pawW * .5, -pawH * .42 + Math.sin(a) * 6, pawW * .035, pawH * .07, '#f0e6d2');
+    }
+    ctx.restore();
+  };
+  if (sw >= 0) {
+    // a swipe across the view
+    const t = sw, x = lerp(VW * .18, VW * .86, t), y = VH * (0.80 - Math.sin(t * Math.PI) * .22);
+    ctx.globalAlpha = .35; ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(VW / 2, VH * 1.05, VH * .42, -2.4, -0.7); ctx.stroke(); ctx.globalAlpha = 1;
+    drawPaw(x, y, -0.9 + t * 1.8, 1.25);
+  } else {
+    drawPaw(VW * .22 + bobX, VH - pawH * .10 - Math.abs(bobY), -0.5, .92);
+    drawPaw(VW * .78 - bobX, VH - pawH * .05 - Math.abs(bobY * .7), 0.5, .92);
+  }
+  // Bramble's own snout, bobbing at the bottom of the frame
+  const snW = clamp(Math.min(VW * .34, VH * .30), 110, 260), snH = snW * .40;
+  ctx.save();
+  ctx.translate(VW / 2 + Math.sin(b.walk * .5) * 4, VH + snH * .34 + bobY * .5);
+  ell(ctx, 0, 0, snW * .5, snH * .62, '#5f4128');
+  ell(ctx, 0, -snH * .16, snW * .33, snH * .40, '#7d5837');
+  ell(ctx, 0, -snH * .34, snW * .17, snH * .16, '#c19a72');
+  ell(ctx, 0, -snH * .40, snW * .085, snH * .07, '#2a1c14');
+  ctx.restore();
+
+  // a light crosshair, only once there is something to aim
+  if (G.story.flags.slingUnlocked) {
+    const cy = FP.horizon + VH * .05;
+    ctx.strokeStyle = 'rgba(244,236,221,.4)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(VW / 2, cy, 6, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(VW / 2 - 14, cy); ctx.lineTo(VW / 2 - 9, cy);
+    ctx.moveTo(VW / 2 + 9, cy); ctx.lineTo(VW / 2 + 14, cy); ctx.stroke();
+  }
+}
+
+/* ==================================================================
+   9c. EFFECTS, MARKERS, VIGNETTE
+   ================================================================== */
+function drawFx(isFP) {
+  for (const f of G.fx) {
+    const t = f.t / f.life;
+    let x, y, k = 1;
+    if (isFP) {
+      const p = fpProject(f.x, f.y);
+      if (!p) continue;
+      x = p.sx; y = p.sy - 22 * p.k; k = clamp(p.k * 1.8, .25, 3);
+    } else { x = f.x; y = f.y; }
+    ctx.save();
+    ctx.globalAlpha = clamp(1 - t, 0, 1);
+    switch (f.kind) {
+      case 'spark':
+        for (let i = 0; i < 7; i++) {
+          const a = i / 7 * TAU + f.x, r = (10 + t * 34) * k;
+          ell(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r * .7, 3.4 * k, 3.4 * k, '#ffd08a');
+        }
+        break;
+      case 'ember':
+        ell(ctx, x + Math.sin(f.t * 6) * 5 * k, y - t * 44 * k, 2.6 * k, 2.6 * k, '#ff9d4d');
+        break;
+      case 'pickup':
+        ctx.fillStyle = '#f4ecdd'; ctx.textAlign = 'center';
+        ctx.font = `bold ${14 * k}px ui-rounded, system-ui, sans-serif`;
+        ctx.fillText(f.text, x, y - t * 34 * k);
+        break;
+      case 'roar': {
+        ctx.strokeStyle = '#ffd08a'; ctx.lineWidth = 5 * k;
+        ctx.beginPath();
+        if (isFP) ctx.arc(x, y, (30 + t * 300) * k, 0, TAU);
+        else ctx.ellipse(x, y, 40 + t * 280, (40 + t * 280) * .8, 0, 0, TAU);
+        ctx.stroke(); break;
+      }
+      case 'scare':
+        ctx.textAlign = 'center'; ctx.font = `${18 * k}px system-ui, sans-serif`;
+        ctx.fillText('❗', x, y - t * 30 * k); break;
+      case 'swipe': {
+        ctx.strokeStyle = 'rgba(255,243,208,.75)'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(x, y, 60, f.a - 1.1 + t * 1.2, f.a + .2 + t * 1.2); ctx.stroke(); break;
+      }
+      case 'flash':
+        ctx.strokeStyle = 'rgba(226,80,63,.8)'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(x, y, (20 + t * 40) * k, 0, TAU); ctx.stroke(); break;
+    }
+    ctx.restore();
+  }
+}
+
+// Arrow at the edge of the screen pointing at the current objective.
+function drawEdgeMarkers(sc) {
+  const m = G.quest.marker; if (!m) return;
+  const b = G.bear;
+  const dx = m.x - b.x, dy = m.y - b.y, d = Math.hypot(dx, dy);
+  const sx = VW / 2 + dx * sc, sy = VH / 2 + dy * sc;
+  const pad = 64;
+  if (sx > pad && sx < VW - pad && sy > pad && sy < VH - pad) {
+    ctx.save(); ctx.globalAlpha = .8;
+    ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(sx, sy - 30, 12 + Math.sin(G.t * 4) * 2, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#f2c14e'; ctx.textAlign = 'center'; ctx.font = 'bold 15px system-ui';
+    ctx.fillText('▾', sx, sy - 12); ctx.restore(); return;
+  }
+  const a = Math.atan2(sy - VH / 2, sx - VW / 2);
+  const rx = Math.min(VW / 2 - pad, VH / 2 - pad);
+  const ax = VW / 2 + Math.cos(a) * rx, ay = VH / 2 + Math.sin(a) * rx;
+  ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
+  ctx.fillStyle = '#f2c14e'; poly(ctx, [[14, 0], [-9, 9], [-9, -9]], '#f2c14e');
+  ctx.restore();
+  ctx.fillStyle = 'rgba(242,193,78,.9)'; ctx.textAlign = 'center'; ctx.font = 'bold 12px ui-rounded, system-ui, sans-serif';
+  ctx.fillText(Math.round(d / 10) + 'm', ax - Math.cos(a) * 24, ay - Math.sin(a) * 24 + 4);
+}
+
+function drawFPMarkers() {
+  const m = G.quest.marker; if (!m) return;
+  const b = G.bear;
+  const wa = Math.atan2(m.y - b.y, m.x - b.x), rel = angDelta(b.a, wa);
+  const d = dist(b.x, b.y, m.x, m.y);
+  ctx.save();
+  if (Math.abs(rel) < FP.fov / 2) {
+    const p = fpProject(m.x, m.y);
+    const sx = VW / 2 + Math.tan(rel) * FP.focal;
+    const sy = p ? Math.min(p.sy - 90 * p.k, FP.horizon - 6) : FP.horizon - 20;
+    ctx.fillStyle = '#f2c14e'; ctx.textAlign = 'center';
+    ctx.font = 'bold 15px ui-rounded, system-ui, sans-serif';
+    ctx.fillText('▾', sx, sy + Math.sin(G.t * 4) * 3);
+    ctx.fillText(Math.round(d / 10) + 'm', sx, sy - 14);
+  } else {
+    const left = rel < 0;
+    ctx.fillStyle = 'rgba(242,193,78,.9)'; ctx.textAlign = left ? 'left' : 'right';
+    ctx.font = 'bold 16px ui-rounded, system-ui, sans-serif';
+    ctx.fillText(left ? '◂ turn left' : 'turn right ▸', left ? 14 : VW - 14, FP.horizon - 16);
+  }
+  ctx.restore();
+}
+
+// Raiders you cannot see are the ones that cost you berries, so point
+// at every one of them from the edge of the screen.
+function drawFoeMarkers(sc) {
+  const b = G.bear, pad = 46, marks = [];
+  for (const e of foes()) {
+    if (e.flee) continue;
+    let sx, sy;
+    if (G.view === 'fp') {
+      const rel = angDelta(b.a, Math.atan2(e.y - b.y, e.x - b.x));
+      if (Math.abs(rel) < FP.fov / 2 - .05) continue;          // already on screen
+      sx = rel < 0 ? 20 : VW - 20; sy = VH * .42;
+    } else {
+      sx = VW / 2 + (e.x - G.cam.x) * sc; sy = VH / 2 + (e.y - G.cam.y) * sc;
+      if (sx > pad && sx < VW - pad && sy > pad && sy < VH - pad) continue;
+      const a = Math.atan2(sy - VH / 2, sx - VW / 2);
+      const rx = Math.min(VW / 2 - pad, VH / 2 - pad);
+      sx = VW / 2 + Math.cos(a) * rx; sy = VH / 2 + Math.sin(a) * rx;
+    }
+    // a pack arriving together should be one marker, not five on top of each other
+    const near = marks.find(m => m.type === e.type && Math.abs(m.sx - sx) < 60 && Math.abs(m.sy - sy) < 40);
+    if (near) { near.n++; near.sx = (near.sx * (near.n - 1) + sx) / near.n; near.sy = (near.sy * (near.n - 1) + sy) / near.n; }
+    else marks.push({ sx, sy, type: e.type, n: 1 });
+  }
+  if (!marks.length) return;
+  ctx.save();
+  ctx.globalAlpha = .6 + .35 * Math.abs(Math.sin(G.t * 5));
+  ctx.textAlign = 'center';
+  for (const m of marks) {
+    ctx.fillStyle = '#e2503f';
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.fillText('\u2757', m.sx, m.sy);
+    ctx.font = 'bold 11px ui-rounded, system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,196,186,.95)';
+    ctx.fillText(m.type + (m.n > 1 ? ' \u00d7' + m.n : ''), m.sx, m.sy + 15);
+  }
+  ctx.restore();
+}
+
+function drawVignette() {
+  const b = G.bear;
+  if (b.hurtT > 0) {
+    ctx.fillStyle = `rgba(200,40,30,${(b.hurtT * .35).toFixed(3)})`;
+    ctx.fillRect(0, 0, VW, VH);
+  }
+  const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .38, VW / 2, VH / 2, Math.max(VW, VH) * .72);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(4,8,6,${(0.38 + G.time.k * .22).toFixed(2)})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+}
+
+/* ==================================================================
+   10. USER INTERFACE
+   ================================================================== */
+const UI = {
+  toasts: [],
+  toast(msg, kind) {
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || 'info'); el.textContent = msg;
+    $('toasts').appendChild(el);
+    const item = { el, t: 0 };
+    this.toasts.push(item);
+    while (this.toasts.length > 3) { const old = this.toasts.shift(); old.el.remove(); }
+    setTimeout(() => { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; }, 2400);
+    setTimeout(() => { el.remove(); this.toasts = this.toasts.filter(t => t !== item); }, 2900);
+  },
+
+  tick() {
+    if (!G) return;
+    const b = G.bear;
+    $('hpFill').style.width = clamp(b.hp / b.maxhp * 100, 0, 100) + '%';
+    $('stFill').style.width = clamp(b.stam / b.maxstam * 100, 0, 100) + '%';
+    $('rWood').textContent = G.res.wood;
+    $('rStone').textContent = G.res.stone;
+    $('rBerry').textContent = G.res.berry;
+    $('rFish').textContent = G.res.fish;
+    const phase = G.time.k < .2 ? ['☀️', 'Day'] : G.time.k < .55 ? ['🌇', 'Dusk'] : ['🌙', 'Night'];
+    $('clock').firstChild.nodeValue = phase[0];
+    $('clockT').textContent = phase[1];
+
+    // cooldown wipes
+    $('cdSwat').style.transform = `scaleY(${(b.swatT / .5).toFixed(2)})`;
+    $('cdRoar').style.transform = `scaleY(${(b.roarT / 5.5).toFixed(2)})`;
+    $('cdSling').style.transform = `scaleY(${(b.slingT / .8).toFixed(2)})`;
+    $('slingLbl').textContent = G.story.flags.slingUnlocked ? 'x' + G.res.stone : 'SLING';
+
+    // the ACT button renames itself to whatever is in reach
+    const t = actionTarget(!!b.gatherTarget);
+    const lbl = !t ? 'ACT' :
+      t.kind === 'talk' ? 'TALK' :
+      t.kind === 'gather' ? (DEF[t.e.type].harvest.res === 'wood' ? 'CHOP' : DEF[t.e.type].harvest.res === 'stone' ? 'BREAK' : 'PICK') :
+      t.kind === 'fish' ? 'FISH' :
+      t.kind.startsWith('feed') ? 'FEED' :
+      t.kind.startsWith('stones') ? 'TAKE' :
+      t.kind === 'repair' ? 'FIX' :
+      t.kind === 'stock' ? (b.hp < b.maxhp * .75 && G.stockBerries > 0 ? 'EAT' : 'STORE') : 'ACT';
+    $('actLbl').textContent = lbl;
+
+    $('qText').textContent = G.quest.text;
+    $('qHint').textContent = G.quest.hint || '';
+  },
+
+  renderSheet() {
+    const sheet = $('sheet');
+    sheet.classList.toggle('hidden', !G.build.open);
+    if (!G.build.open) return;
+    const box = $('sheetCards');
+    box.innerHTML = '';
+    for (const key in BUILDS) {
+      const bd = BUILDS[key], can = canAfford(bd.cost);
+      const el = document.createElement('div');
+      el.className = 'card' + (G.build.sel === key ? ' sel' : '') + (can ? '' : ' cant');
+      const cost = Object.entries(bd.cost).map(([k, v]) => ({ wood: '🪵', stone: '🪨', berry: '🫐', fish: '🐟' }[k] + v)).join('  ');
+      el.innerHTML = `<div class="cname">${bd.icon} ${bd.name}</div><div class="ccost">${cost}</div><div class="cdesc">${bd.desc}</div>`;
+      el.addEventListener('click', () => {
+        if (!can) { UI.toast('Not enough materials for that yet.', 'bad'); return; }
+        G.build.sel = G.build.sel === key ? null : key;
+        UI.renderSheet();
+      });
+      box.appendChild(el);
+    }
+    $('sheetHint').textContent = G.build.sel
+      ? 'Walk to aim the outline, then tap Place.'
+      : 'Pick something to build.';
+    $('btnPlace').disabled = !G.build.sel;
+  },
+
+  toggleMenu(force) {
+    const m = $('menuScreen');
+    const show = force !== undefined ? force : m.classList.contains('hidden');
+    if (show && G.build.open) { G.build.open = false; G.build.sel = null; this.renderSheet(); }
+    m.classList.toggle('hidden', !show);
+    G.paused = show;
+    $('btnSound').textContent = 'Sound: ' + (Sound.on ? 'on' : 'off');
+    $('menuSub').textContent = G.quest.text;
+  },
+
+  showWords() {
+    const list = $('wordList'); list.innerHTML = '';
+    const got = Object.keys(Save.data.words).filter(w => WORDS[w]);
+    if (!got.length) list.innerHTML = '<div class="sub">No words yet. Tap the yellow words when animals talk to you.</div>';
+    got.sort().forEach(w => {
+      const d = WORDS[w];
+      const el = document.createElement('div');
+      el.innerHTML = `<b>${w}</b> <span class="sub">(${d.say})</span><br>${d.def}<br><span class="sub">${d.ex}</span>`;
+      list.appendChild(el);
+    });
+    $('wordsScreen').classList.remove('hidden');
+  }
+};
+
+/* ---------- conversations ---------- */
+const Dlg = {
+  open: false, stack: [], list: null, i: 0, onEnd: null, node: null,
+
+  play(list, onEnd) {
+    this.list = list.slice(); this.i = 0; this.stack = []; this.onEnd = onEnd || null;
+    this.open = true; G.paused = true;
+    $('dlg').classList.remove('hidden');
+    G.build.open = false; G.build.sel = null;
+    $('sheet').classList.add('hidden');
+    this.show();
+  },
+
+  show() {
+    const n = this.list[this.i];
+    if (!n) { this.finish(); return; }
+    this.node = n;
+    if (n.do) n.do();
+    const who = n.who || 'narr';
+    const names = { fox: 'Rustle the Fox', bear: 'Bramble', narr: 'The Deepwood', cub: 'Cub', lion: 'Mountain Lion' };
+    $('dlgName').firstChild.nodeValue = names[who] + ' ';
+    $('dlgTrust').classList.toggle('hidden', who !== 'fox');
+    if (who === 'fox') $('trustFill').style.width = clamp(G.fox.honesty, 0, 100) + '%';
+    drawPortrait(who);
+    $('dlgText').innerHTML = markup(n.text);
+    $('dlgText').querySelectorAll('.w').forEach(el => {
+      el.addEventListener('click', () => showWordCard(el.dataset.w));
+    });
+    const box = $('dlgChoices'); box.innerHTML = '';
+    if (n.choices) {
+      $('btnNext').classList.add('hidden');
+      n.choices.forEach((c, ci) => {
+        const b = document.createElement('button');
+        b.className = 'btn'; b.innerHTML = markup(c.t);
+        b.addEventListener('click', () => Dlg.choose(ci));
+        box.appendChild(b);
+      });
+    } else {
+      $('btnNext').classList.remove('hidden');
+      $('btnNext').textContent = (this.i >= this.list.length - 1 && !this.stack.length) ? 'Done ▸' : 'Next ▸';
+    }
+    Sound.blip();
+  },
+
+  choose(ci) {
+    const c = this.node.choices[ci];
+    if (c.effect) c.effect();
+    this.i++;
+    if (c.reply && c.reply.length) { this.stack.push({ list: this.list, i: this.i }); this.list = c.reply.slice(); this.i = 0; }
+    this.show();
+  },
+
+  next() {
+    if (this.node && this.node.choices) return;
+    this.i++;
+    if (this.i >= this.list.length) {
+      if (this.stack.length) { const s = this.stack.pop(); this.list = s.list; this.i = s.i; }
+      else { this.finish(); return; }
+    }
+    this.show();
+  },
+
+  finish() {
+    this.open = false; G.paused = false;
+    $('dlg').classList.add('hidden');
+    const cb = this.onEnd; this.onEnd = null;
+    if (cb) cb();
+  }
+};
+
+// {word} marks a vocabulary word; {word|shown} shows different text.
+function markup(s) {
+  return s.replace(/\{([a-z]+)(\|([^}]+))?\}/gi, (m, w, _x, shown) =>
+    `<span class="w" data-w="${w}">${shown || w}</span>`);
+}
+function showWordCard(w) {
+  const d = WORDS[w]; if (!d) return;
+  const isNew = learnWord(w);
+  $('wcWord').textContent = w;
+  $('wcSay').textContent = d.say;
+  $('wcDef').textContent = d.def;
+  $('wcEx').textContent = '“' + d.ex + '”';
+  $('btnWcClose').textContent = isNew ? 'Add to Word Bank' : 'Close';
+  $('wordCard').classList.remove('hidden');
+  Sound.pick();
+}
+
+function drawPortrait(who) {
+  const c = $('dlgPort'), x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.clearRect(0, 0, c.width, c.height);
+  const g = x.createLinearGradient(0, 0, 0, c.height);
+  g.addColorStop(0, '#2b3a22'); g.addColorStop(1, '#16200f');
+  x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  const sp = SPR[{ fox: 'fox_side', bear: 'bear_side', cub: 'cub_side', lion: 'lion_side', narr: 'pine_side' }[who] || 'pine_side'];
+  if (!sp) return;
+  // zoom in on the head end of the side sprite
+  const zoom = who === 'narr' ? 1 : 2.35;
+  const w = sp.w * zoom * (c.width / (sp.w * 1.6)), h = sp.h * zoom * (c.width / (sp.w * 1.6));
+  const ox = who === 'narr' ? (c.width - w) / 2 : c.width * .62 - w * .85;
+  const oy = who === 'narr' ? c.height - h : c.height * .58 - h * .38;
+  x.drawImage(sp.c, ox, oy, w, h);
+}
+
+/* ==================================================================
+   11. THE STORY OF LEVEL ONE
+   ================================================================== */
+function honesty(n, why) {
+  G.fox.honesty = clamp(G.fox.honesty + n, 0, 100);
+  Save.data.foxHonesty = G.fox.honesty; Save.save();
+  if (why) UI.toast(why + ' (Rustle\'s trust ' + (n > 0 ? '+' : '') + n + ')', n > 0 ? 'good' : 'bad');
+}
+function foxTellsTruth() {
+  const p = 0.28 + G.fox.honesty / 100 * 0.66;
+  return chance(p);
+}
+const DIRS = { north: 270, east: 0, south: 90, west: 180 };
+const OPPOSITE = { north: 'south', east: 'west', south: 'north', west: 'east' };
+
+const Story = {
+  i: -1, locked: false, tState: { t: 0 },
+
+  setQuest(text, hint, marker) { G.quest.text = text; G.quest.hint = hint || ''; G.quest.marker = marker || null; },
+
+  begin() { this.i = -1; this.locked = false; this.next(); },
+
+  next() {
+    this.i++; this.locked = false; this.tState = { t: 0 };
+    const s = this.steps[this.i];
+    if (!s) return;
+    if (s.start) s.start();
+  },
+
+  update(dt) {
+    const s = this.steps[this.i];
+    if (!s || this.locked) return;
+    this.tState.t += dt;
+    if (s.check && s.check(this.tState)) {
+      this.locked = true;
+      if (s.done) s.done(); else this.next();
+    }
+  },
+
+  // Talking to the fox outside a scripted beat.
+  talkToFox() {
+    if (this.pendingFox) { const f = this.pendingFox; this.pendingFox = null; f(); return; }
+    const h = G.fox.honesty;
+    const lines = h < 35 ? [
+      { who: 'fox', text: 'Nothing to report! Except the thing I am not reporting. Which is nothing.' },
+      { who: 'fox', text: 'I have never told a lie in my life. That one does not count, it was a warm-up.' },
+      { who: 'fox', text: 'Your berry pile? Never touched it. Barely thought about it. Thought about it once.' }
+    ] : h < 70 ? [
+      { who: 'fox', text: 'I am trying, Bramble. I catch the lies now — most of them — before they leave my mouth.' },
+      { who: 'fox', text: 'Truth is heavier than lies. You have to carry it around all day.' },
+      { who: 'fox', text: 'Wolves on the ridge. That is real, by the way. I checked twice so I could say it plainly.' }
+    ] : [
+      { who: 'fox', text: 'Here is what I know, exactly as I know it. No polish on it.' },
+      { who: 'fox', text: 'An {ally} tells you the hard thing early. I am learning to be early.' },
+      { who: 'fox', text: 'If I am ever unsure, I will say I am unsure. That is the deal.' }
+    ];
+    Dlg.play([pick(lines)]);
+  },
+
+  steps: [
+    /* ---------------- 0. the morning ---------------- */
+    {
+      start() {
+        Story.setQuest('Wake up and look around.', 'Left thumb to move. Tap VIEW to see through Bramble’s eyes.');
+        Dlg.play([
+          { who: 'narr', text: 'Autumn in the Deepwood. The nights come early now, and your two cubs eat like a rockslide.' },
+          { who: 'bear', text: 'The berry pile is our {provisions} for winter. If we lose it, we lose the cold months.' },
+          { who: 'narr', text: 'Behind the pines, something orange is watching. It has been watching for a while.' },
+          { who: 'narr', text: 'Go and see who it is. Walk to the ▾ marker and press TALK.' }
+        ], () => Story.next());
+      }
+    },
+
+    /* ---------------- 1. meeting Rustle ---------------- */
+    {
+      start() {
+        Story.setQuest('Talk to Rustle the fox.', 'Walk to the ▾ marker, then press TALK.', G.foxEnt);
+        Story.pendingFox = () => {
+          Dlg.play([
+            { who: 'fox', text: 'Bramble! Old friend. I was just being {vigilant}. Guarding your berries. Mostly from myself.' },
+            {
+              who: 'bear', text: 'Rustle. Were you about to rob me?',
+              choices: [
+                {
+                  t: 'You were going to steal them, weren’t you?',
+                  effect: () => honesty(3, 'You called it straight.'),
+                  reply: [{ who: 'fox', text: 'I was going to *consider* stealing them. There is a difference. A thin one. …Fine. Yes. I am trying to stop.' }]
+                },
+                {
+                  t: 'Thanks for watching the pile, Rustle.',
+                  effect: () => honesty(-1, 'He got away with it.'),
+                  reply: [{ who: 'fox', text: 'You’re… welcome. (He will not meet your eye. Being trusted is worse than being caught.)' }]
+                }
+              ]
+            },
+            { who: 'fox', text: 'Anyway. Squirrels have been circling your pile since sunrise. {cunning|Cunning} little thieves, and there are a lot of them.' },
+            { who: 'fox', text: 'You want wood first. Fire, fences, everything starts with wood. Chop the fallen logs — kinder on the paws than standing trees.' },
+            {
+              who: 'fox', text: 'Quick — what did I say you need first?',
+              choices: [
+                { t: 'Wood.', effect: () => { G.res.wood += 2; honesty(2, 'You listened.'); UI.toast('Rustle tosses you 2 sticks. +2 wood', 'good'); }, reply: [{ who: 'fox', text: 'Wood. Good ears. Here, have two sticks — a gift, honestly given.' }] },
+                { t: 'Fish.', reply: [{ who: 'fox', text: 'Fish! No. Wood. Listen closer, bear, the woods are full of things worth hearing.' }] },
+                { t: 'Stones.', reply: [{ who: 'fox', text: 'Stones come later, for the sling. Wood first.' }] }
+              ]
+            },
+            { who: 'fox', text: 'Go on. Eight loads of wood should do to start.' }
+          ], () => { G.story.flags.metFox = true; Story.next(); });
+        };
+      },
+      check() { return G.story.flags.metFox; }
+    },
+
+    /* ---------------- 2. wood ---------------- */
+    {
+      start() { Story.setQuest('Gather 8 wood.', 'Stand next to a log or tree and HOLD the CHOP button.', nearestOfType('log')); },
+      check() { return G.res.wood >= 8; },
+      done() {
+        UI.toast('Eight loads of wood. That is a campfire and change.', 'good'); Sound.good();
+        Story.next();
+      }
+    },
+
+    /* ---------------- 3. the first campfire ---------------- */
+    {
+      start() {
+        Story.setQuest('Build a campfire beside the den.', 'Tap BUILD, choose Campfire, walk to aim the outline, then Place.', G.den);
+      },
+      check() { return G.ents.some(e => e.type === 'fire' && dist(e.x, e.y, G.den.x, G.den.y) < 340); },
+      done() {
+        Dlg.play([
+          { who: 'fox', text: 'There it is. Wolves will not walk into firelight — they are {wary} of anything that bites back.' },
+          { who: 'fox', text: 'It eats wood as it burns, mind. A cold fire scares nobody. Stand by it and press FEED to keep it going.' },
+          { who: 'narr', text: 'Something is rustling in the brambles to the east. Several somethings.' }
+        ], () => Story.next());
+      }
+    },
+
+    /* ---------------- 4. the squirrel raid ---------------- */
+    {
+      start() {
+        Story.setQuest('Chase off the squirrels!', 'ROAR terrifies squirrels. SWAT works too, if they get close.', G.stock);
+        spawnWave('squirrel', 5, 0, 55, 760);
+        Sound.squeak();
+        UI.toast('Angry squirrels are after the berry pile!', 'bad');
+      },
+      check(t) { return t.t > 1.5 && foesLeft() === 0; },
+      done() {
+        const kept = G.stockBerries;
+        Dlg.play([
+          { who: 'fox', text: 'HA! Look at them go. A bear’s roar goes straight through a squirrel like cold water.' },
+          { who: 'fox', text: 'They took ' + G.stolen + ' mouthful' + (G.stolen === 1 ? '' : 's') + ' with them. Your pile is at ' + kept + '.' },
+          { who: 'fox', text: 'Winter wants more than that. Berries from the bushes, fish from the shallows up north. Ten more, at least.' }
+        ], () => Story.next());
+      }
+    },
+
+    /* ---------------- 5. filling the stockpile ---------------- */
+    {
+      start() {
+        G.delivered = 0;
+        Story.setQuest('Store 10 more food at the pile.', 'PICK berries at bushes, or FISH in the shallows up north. Then press STORE at the pile.', G.stock);
+      },
+      check() { return (G.delivered || 0) >= 10; },
+      done() { UI.toast('The pile is looking healthy.', 'good'); Sound.good(); Story.next(); }
+    },
+
+    /* ---------------- 6. the sling ---------------- */
+    {
+      start() {
+        Story.setQuest('Break rocks until you carry 6 stones.', 'Stand at a rock and hold BREAK. Rustle has an idea about stones.', nearestOfType('rock'));
+        Story.pendingFox = null;
+      },
+      check() { return G.res.stone >= 6; },
+      done() {
+        Dlg.play([
+          { who: 'fox', text: 'Six stones! Now — bark strip, twist, twist, knot. There. A sling.' },
+          { who: 'bear', text: 'You made that in four seconds.' },
+          { who: 'fox', text: 'I have made a great many things quickly, most of them excuses. This one is real. Press SLING to throw.' },
+          { who: 'fox', text: 'Stones run out. Build a Stone Cairn near the den and it will slowly stack up spare ones for you.' }
+        ], () => { G.story.flags.slingUnlocked = true; UI.toast('Sling unlocked! It uses one stone per shot.', 'good'); Story.next(); });
+      }
+    },
+
+    /* ---------------- 7. the fox's tip, and a fence ---------------- */
+    {
+      start() {
+        const trueDir = pick(['north', 'east', 'west']);
+        const told = foxTellsTruth();
+        G.fox.tipDir = told ? trueDir : OPPOSITE[trueDir] === trueDir ? 'south' : pick(['north', 'east', 'west', 'south'].filter(d => d !== trueDir));
+        G.fox.trueDir = trueDir;
+        G.fox.tipWasTrue = told;
+        Dlg.play([
+          { who: 'fox', text: 'Now the serious part. Wolves. Three of them, thin ones, {ravenous} after a bad summer.' },
+          { who: 'fox', text: 'I ran the ridge this afternoon. They will come from the ' + G.fox.tipDir.toUpperCase() + '. I would {fortify} that side.' },
+          {
+            who: 'bear', text: 'Are you sure, Rustle?',
+            choices: [
+              { t: 'I trust you.', effect: () => honesty(2, 'Trust offered.'), reply: [{ who: 'fox', text: '…Right. Yes. The ' + G.fox.tipDir + '. (He swallows.)' }] },
+              { t: 'Look me in the eye and say it.', effect: () => { if (!G.fox.tipWasTrue && chance(.45)) { G.fox.tipDir = G.fox.trueDir; G.fox.tipWasTrue = true; honesty(6, 'He cracked and told the truth.'); } else honesty(1, 'He held your gaze.'); }, reply: [{ who: 'fox', text: 'You are hard to lie to, you know that? …The ' + '{dir}'.replace('{dir}', G.fox.tipDir) + '. That is what I have got.' }] }
+            ]
+          },
+          { who: 'fox', text: 'Bramble — a bramble fence is thorns and stubbornness. They have to chew through it, and chewing takes time. Build two.' }
+        ], () => {
+          Story.setQuest('Build 2 bramble fences.', 'Rustle says the wolves come from the ' + G.fox.tipDir + '. Fences go where you aim the outline.', G.den);
+        });
+      },
+      check() { return (G.story.flags.built_fence || 0) >= 2; },
+      done() { UI.toast('Two fences up. Dusk is coming.', 'good'); Story.next(); }
+    },
+
+    /* ---------------- 8. wolves at dusk ---------------- */
+    {
+      start() {
+        G.time.target = .62;
+        const deg = DIRS[G.fox.trueDir];
+        Story.setQuest('Keep the wolves off the cubs.', 'Fire keeps them back. Swat, sling, and let the fences do their work.', G.den);
+        setTimeout(() => { if (G.started) { spawnWave('wolf', 3, deg, 26, 820); UI.toast('Wolves! From the ' + G.fox.trueDir.toUpperCase() + '.', 'bad'); } }, 2600);
+        this.spawned = false;
+      },
+      check(t) { return t.t > 6 && foesLeft() === 0; },
+      done() { Story.next(); }
+    },
+
+    /* ---------------- 9. the fox tells the truth ---------------- */
+    {
+      start() {
+        const lied = !G.fox.tipWasTrue;
+        const script = lied ? [
+          { who: 'fox', text: 'Bramble. Before you say it. I did not run the ridge this afternoon. I napped. I said “' + G.fox.tipDir + '” because it sounded like something a useful fox would say.' },
+          { who: 'fox', text: 'I am {reluctant} to tell you that. Which is exactly why I am telling you.' },
+          {
+            who: 'bear', text: '…',
+            choices: [
+              { t: 'Thank you for telling me.', effect: () => honesty(9, 'Forgiveness lands harder than anger.'), reply: [{ who: 'fox', text: 'You are not going to shout? …That is worse. And better. I will make {amends}. Truly.' }] },
+              { t: 'You put my cubs in danger.', effect: () => honesty(4, 'He heard you.'), reply: [{ who: 'fox', text: 'I did. I know. I am not going to argue it away. Next time I will say “I do not know” — that is a whole sentence, apparently.' }] }
+            ]
+          }
+        ] : [
+          { who: 'fox', text: 'They came from the ' + G.fox.trueDir + ', exactly as I said. Do you know how strange that feels? Being right *and* {sincere} at the same time?' },
+          { who: 'fox', text: 'I checked twice before I told you. That is new for me.' },
+          {
+            who: 'bear', text: 'It suits you, Rustle.',
+            choices: [
+              { t: 'It suits you.', effect: () => honesty(7, 'Honesty, noticed and named.'), reply: [{ who: 'fox', text: 'Do not make it strange. …Say it again later, though.' }] },
+              { t: 'One good night is a start.', effect: () => honesty(4, 'Fair, and he knows it.'), reply: [{ who: 'fox', text: 'A start. I will take a start.' }] }
+            ]
+          }
+        ];
+        Dlg.play(script, () => Story.next());
+      }
+    },
+
+    /* ---------------- 10. the prowler ---------------- */
+    {
+      start() {
+        G.time.target = 1;
+        Story.setQuest('Something is prowling. Build the fire up!', 'FEED wood into a campfire until the flames are high — a big blaze turns a mountain lion.', G.den);
+        Sound.growl();
+        setTimeout(() => { if (G.started) { spawnWave('lion', 1, DIRS[pick(['north', 'south', 'east', 'west'])], 10, 760); UI.toast('A mountain lion is {prowling} the clearing.'.replace(/[{}]/g, ''), 'bad'); } }, 3000);
+      },
+      check(t) { return t.t > 7 && foesLeft() === 0; },
+      done() {
+        Dlg.play([
+          { who: 'fox', text: 'That is a {prowl} I would rather watch from a tree. You held the clearing, Bramble.' },
+          { who: 'narr', text: 'The sky goes grey, then gold. Your cubs are asleep in a heap. The pile is still yours.' }
+        ], () => Story.next());
+      }
+    },
+
+    /* ---------------- 11. dawn ---------------- */
+    {
+      start() { G.time.target = 0; Story.setQuest('Dawn.', ''); setTimeout(() => endLevel(), 1400); }
+    }
+  ]
+};
+
+function nearestOfType(type) {
+  let best = null, bd = 1e9;
+  for (const e of G.ents) {
+    if (e.dead || e.type !== type) continue;
+    const d = dist(e.x, e.y, G.bear.x, G.bear.y);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+/* ==================================================================
+   12. THE MAIN LOOP
+   ================================================================== */
+function toggleView() {
+  if (!G) return;
+  G.view = G.view === 'top' ? 'fp' : 'top';
+  Save.data.view = G.view; Save.save();
+  $('btnView').firstChild.nodeValue = G.view === 'top' ? '👁' : '🗺';
+  UI.toast(G.view === 'fp' ? 'Bramble’s eyes. Slide your right thumb to look around.' : 'Looking down on the clearing.', 'info');
+}
+
+function update(dt) {
+  G.t += dt;
+  G.time.k += clamp(G.time.target - G.time.k, -dt * .12, dt * .12);
+  G.cam.shake *= Math.pow(0.02, dt);
+
+  updateBear(dt);
+  for (const e of G.ents) {
+    if (e.dead) continue;
+    if (DEF[e.type].foe) updateFoe(e, dt);
+    else if (e.type === 'cub') updateCub(e, dt);
+    else if (e.type === 'fox') updateFox(e, dt);
+  }
+  updateProps(dt);
+  updateShots(dt);
+
+  for (const f of G.fx) f.t += dt;
+  G.fx = G.fx.filter(f => f.t < f.life);
+
+  // map camera drifts after the bear
+  const k = 1 - Math.pow(0.0015, dt);
+  G.cam.x = lerp(G.cam.x, G.bear.x, k);
+  G.cam.y = lerp(G.cam.y, G.bear.y, k);
+
+  Story.update(dt);
+}
+
+function updateFox(f, dt) {
+  // Rustle keeps to himself, but when he has something to say he comes
+  // to you — chasing a fox around a clearing is nobody's idea of fun.
+  const b = G.bear, near = dist(f.x, f.y, b.x, b.y);
+  const wants = !!Story.pendingFox;
+  f.wanderT = (f.wanderT || 0) - dt;
+  if (f.wanderT <= 0) { f.wanderT = rnd(5, 2.5); f.tx = G.den.x + rnd(320, -320); f.ty = G.den.y + rnd(260, -320); }
+
+  let tx = f.tx || f.x, ty = f.ty || f.y, sp = 58;
+  if (wants && near > 70 && near < 430) { tx = b.x; ty = b.y; sp = 132; }   // trot over
+  else if (wants && near < 430) { tx = f.x; ty = f.y; }            // wait to be spoken to
+  else if (near < 44) { tx = f.x + (f.x - b.x); ty = f.y + (f.y - b.y); sp = 70; }
+
+  const a = Math.atan2(ty - f.y, tx - f.x);
+  if (dist(f.x, f.y, tx, ty) > 24) {
+    f.x += Math.cos(a) * sp * dt; f.y += Math.sin(a) * sp * dt; f.a = a; f.bob += dt * 8;
+  } else if (near < 200) {
+    f.a = Math.atan2(b.y - f.y, b.x - f.x);                        // face the bear
+  }
+  collideWorld(f, dt);
+}
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, VW, VH);
+  if (G.view === 'fp') drawFP(); else drawTop();
+}
+
+let lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);          // queue the next one first: one bad
+  const dt = Math.min(0.05, (now - lastT) / 1000 || 0);   // frame must not stop the game
+  lastT = now;
+  if (!G || !G.started) return;
+  try {
+    if (!G.paused && !G.over) update(dt);
+    render();
+    UI.tick();
+  } catch (err) {
+    console.error('frame error', err);
+  }
+}
+
+/* ---------- finishing the level ---------- */
+function endLevel() {
+  G.over = true; G.started = true;
+  const cubsOk = 2 - G.cubsHurt;
+  const words = Object.keys(Save.data.words).length;
+  const grade = G.stockBerries >= 24 && G.cubsHurt === 0 ? 'A den that will hold all winter.'
+    : G.stockBerries >= 16 ? 'Lean, but you will make it.'
+    : 'A thin larder. Winter will be long.';
+  Save.data.level1Done = true;
+  Save.data.bestBerries = Math.max(Save.data.bestBerries || 0, G.stockBerries);
+  Save.save();
+  $('endTitle').textContent = 'Dawn over the Deepwood';
+  $('endText').textContent = grade + ' Level 1 complete.';
+  $('endStats').innerHTML = [
+    ['🫐 Food in the stockpile', G.stockBerries],
+    ['🐻 Cubs unharmed', cubsOk + ' of 2'],
+    ['💨 Raiders chased off', G.chased],
+    ['🫐 Mouthfuls stolen', G.stolen],
+    ['🦊 Rustle’s honesty', Math.round(G.fox.honesty) + '%'],
+    ['📖 Words in your Word Bank', words]
+  ].map(r => `<span class="tag">${r[0]}: <b>${r[1]}</b></span>`).join('');
+  $('endScreen').classList.remove('hidden');
+  Sound.good();
+}
+
+/* ==================================================================
+   13. BOOT
+   ================================================================== */
+function startLevel() {
+  Sound.init(); Sound.resume();
+  newGame();
+  resize();
+  $('titleScreen').classList.add('hidden');
+  $('endScreen').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  $('btnView').firstChild.nodeValue = G.view === 'top' ? '👁' : '🗺';
+  G.started = true;
+  UI.renderSheet();
+  Story.begin();
+}
+
+(function boot() {
+  Save.load();
+  resize();
+  requestAnimationFrame(frame);
+
+  $('btnStart').addEventListener('click', startLevel);
+  $('btnHow').addEventListener('click', () => $('howScreen').classList.remove('hidden'));
+  $('btnHow2').addEventListener('click', () => $('howScreen').classList.remove('hidden'));
+  $('btnHowClose').addEventListener('click', () => $('howScreen').classList.add('hidden'));
+  $('btnView').addEventListener('click', toggleView);
+  $('btnMenu').addEventListener('click', () => UI.toggleMenu());
+  $('btnResume').addEventListener('click', () => UI.toggleMenu(false));
+  $('btnWords').addEventListener('click', () => UI.showWords());
+  $('btnEndWords').addEventListener('click', () => UI.showWords());
+  $('btnWordsClose').addEventListener('click', () => $('wordsScreen').classList.add('hidden'));
+  $('btnWcClose').addEventListener('click', () => $('wordCard').classList.add('hidden'));
+  $('btnSound').addEventListener('click', () => {
+    Sound.on = !Sound.on; Save.data.sound = Sound.on; Save.save();
+    $('btnSound').textContent = 'Sound: ' + (Sound.on ? 'on' : 'off');
+    if (Sound.on) Sound.good();
+  });
+  $('btnRestart').addEventListener('click', () => { UI.toggleMenu(false); startLevel(); });
+  $('btnEndAgain').addEventListener('click', () => { $('endScreen').classList.add('hidden'); startLevel(); });
+  $('btnSheetClose').addEventListener('click', () => { G.build.open = false; G.build.sel = null; UI.renderSheet(); });
+  $('btnPlace').addEventListener('click', placeBuild);
+  $('btnNext').addEventListener('click', () => Dlg.next());
+
+  if (Save.data.level1Done) {
+    const b = $('btnContinue');
+    b.classList.remove('hidden');
+    b.textContent = 'Play again (best pile: ' + (Save.data.bestBerries || 0) + ')';
+    b.addEventListener('click', startLevel);
+  }
+
+  // hide the "add to home screen" nudge when we are already installed
+  if (window.navigator.standalone || matchMedia('(display-mode: standalone)').matches) $('a2hs').classList.add('hidden');
+
+  // offline support when served over http(s); harmless from a file:// path
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // first touch anywhere unlocks audio on iOS
+  const unlock = () => { Sound.init(); Sound.resume(); removeEventListener('pointerdown', unlock); };
+  addEventListener('pointerdown', unlock);
+})();
+</script>
+</body>
+</html>
