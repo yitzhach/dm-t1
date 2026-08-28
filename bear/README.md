@@ -1,7 +1,9 @@
-# Bear of the Deepwood — Level 1
+# Bear of the Deepwood
 
 A single-file game for iPhone Safari. You are **Bramble**, a bear with two cubs, a
 berry pile to defend and a fox friend who is trying very hard to stop lying.
+
+Two levels, three difficulties, one file.
 
 Play it at **`/bear/`** on this site, or open `bear/index.html` from anywhere —
 there are no downloads, no libraries and no network calls. Every animal, tree and
@@ -26,6 +28,24 @@ Tap **👁 VIEW** (or press `V`) at any time.
 
 Everything works the same in both: the same build outline, the same buttons.
 
+## Levels and difficulty
+
+Pick both on the title screen, or from the pause menu → **Levels & difficulty**.
+
+| Level | | |
+| --- | --- | --- |
+| **1 — Trouble at the Berry Pile** | A clearing, two cubs, squirrels, wolves at dusk and a mountain lion at midnight. | Teaches gathering, building, fire and the roar. |
+| **2 — The River and the Wings** | A gorge with a waterfall, neighbours who work for food, and things that come from above. | Teaches crossings, traps, hired help and the birds. |
+
+| Difficulty | What changes |
+| --- | --- |
+| **Cub Scout** | Fewer raiders, softer teeth, and every gather gives more. |
+| **Woodsbear** | The Deepwood as it is. |
+| **Winter Teeth** | Half again as many animals, hungrier and faster, thinner pickings, and fire burns wood fast. |
+
+Every number is a multiplier over the same table of animals, so a new creature
+picks up the difficulty for free.
+
 ## Controls
 
 **Phone.** Left thumb on the circle to move (in first person, up walks forward
@@ -35,6 +55,13 @@ screen to look around. The buttons: **SWAT**, **ROAR**, **SLING**, **ACT**
 
 **Computer.** `W A S D` / arrows move, drag the mouse to look, `Space` swat,
 `R` roar, `F` sling, `E` act, `B` build, `V` camera, `Esc` pause.
+
+## Things you can do with what you build
+
+Nothing you build is stuck where you put it. Walk up to a fence, hedge, cairn or
+totem and ACT becomes **LIFT** — carry it (you walk slower) and **Put down**
+anywhere, or **Salvage** it for most of the materials back. A long **hedge** is
+twice the fence for a bit more wood, and lies along the way they come.
 
 ## What Level 1 teaches
 
@@ -49,6 +76,27 @@ screen to look around. The buttons: **SWAT**, **ROAR**, **SLING**, **ACT**
 
 Nothing in the Deepwood dies. Beaten animals turn tail and run, hurt cubs hide in
 the den, and a knocked-down bear wakes up at home with half her health.
+
+## What Level 2 adds
+
+| Thing | How it works |
+| --- | --- |
+| Rivers | Deep water stops anything that walks. A **shallow ford** can be waded — the snapping turtle in it will take a fish in payment. |
+| Waterfall | The head of the gorge, and the best fishing in the valley. |
+| Bridges | Aim a **Log Bridge** at the water and it squares itself up on the river. Everyone can cross it, including your enemies. |
+| Vines | Hanging from trees along the gorge. ACT to **SWING** — a fast arc that ignores water, walls and whatever was chasing you. |
+| Dug pits | Free, but slow to dig. Catches anything that walks and holds it while you deal with it. Two catches and it caves in. Birds fly straight over. |
+| Totems | A carved bear face on a post. Big birds will not come near it. |
+| Neighbours | **Maple** the beaver lays a bridge for 3 fish. **Sooty** the crow names the direction of the next raid for 4 berries. **Bristle** the badger digs two pits for 5 berries. They always tell the truth — that is the contrast with Rustle. |
+| Wildcats | A pack that splits up and goes for the cubs. Walls and pits work. |
+| Ostriches | Flightless, enormous, fast, and they swallow three mouthfuls at a time. A roar barely dents them. |
+| Albatross | Comes for the fish. Sling it or stand a totem near the pile. |
+| Vultures | Aerial. Fences and pits mean nothing to them. |
+| Alligator | Lives in the gorge and lunges at anything that comes near the water. It never leaves the river, so a bridge is safer than a swim. |
+
+Rustle's arc pays off here: at 55% honesty or better he draws half the final pack
+away and keeps his word. Below that he tries, tells you honestly that he might
+fail, and mostly does.
 
 ## The beats of Level 1
 
@@ -71,9 +119,15 @@ the bear, fear, enemy behaviour, building 9. rendering — `drawTop` and `drawFP
 Adding an animal means one entry in `DEF` plus two sprites. Adding a building
 means one entry in `BUILDS`. Adding a beat means one step object in `Story.steps`.
 
-## Ideas parked for Level 2
+## The beats of Level 2
 
-Giant vultures (they ignore fences — they come from above), alligators at the
-water, snapping turtles guarding the shallows, a pack of wildcats that splits up,
-befriending animals with food and paying them for work, bows and traps, and the
-next stretch of Rustle's road back to being honest.
+Meet Sooty → cross the gorge (bridge, vine or ford) → fill the larder from the far
+bank → the wildcat pack → set traps and walls (or hire Bristle) → the ostrich raid
+→ the albatross → vultures at dusk → the last push in the dark, with Rustle making
+good on his word → dawn, and a scorecard.
+
+## Ideas parked for Level 3
+
+Bows and slings that can be aimed properly, snow and a winter larder to survive on,
+a beaver dam that changes where the river runs, cubs old enough to help, and
+whatever Rustle does with a reputation he has finally earned.

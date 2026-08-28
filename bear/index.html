@@ -168,6 +168,13 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 #wordCard{z-index:7}
 #wordCard .sheetbox{width:min(92vw,420px);text-align:center}
 #wordCard .wbig{font-size:clamp(28px,8vw,42px);font-weight:800;color:#ffd98a}
+.picker{display:flex;gap:8px;flex-wrap:wrap}
+.pick{flex:1 1 150px;min-width:140px;text-align:left;border:1px solid var(--edge);border-radius:13px;padding:10px 12px;
+  background:rgba(0,0,0,.28);cursor:pointer;font:inherit;color:inherit}
+.pick.on{border-color:#8fd06a;background:rgba(110,168,76,.22)}
+.pick b{display:block;font-weight:800}
+.pick span{display:block;font-size:.82em;opacity:.72;margin-top:2px;line-height:1.25}
+.pick:disabled{opacity:.45;cursor:default}
 #wordCard .wsay{opacity:.7;font-style:italic;margin-top:-2px}
 .tag{display:inline-block;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:.8em;font-weight:700;margin:0 4px 4px 0}
 .a2hs{margin-top:14px;font-size:.86em;opacity:.85;border-top:1px solid var(--edge);padding-top:10px}
@@ -224,6 +231,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
       <div class="sub" id="sheetHint">Pick something to build.</div>
       <div style="display:flex;gap:8px">
         <button class="btn" id="btnSheetClose">Close</button>
+        <button class="btn warn hidden" id="btnSalvage">Salvage</button>
         <button class="btn primary" id="btnPlace">Place here</button>
       </div>
     </div>
@@ -245,10 +253,13 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
     <h1>Bear of the Deepwood</h1>
     <p class="sub">Level 1 — Trouble at the Berry Pile</p>
     <p>You are <b>Bramble</b>, a bear with a clever mind and two hungry cubs. The woods are getting crowded, and not everyone out there is friendly. Gather what you need, build your defences, and keep the den safe until dawn.</p>
+    <h2>Choose a level</h2>
+    <div class="picker" id="levelPick"></div>
+    <h2>How hard should it be?</h2>
+    <div class="picker" id="diffPick"></div>
     <div class="rowbtns">
-      <button class="btn primary" id="btnStart">Start Level 1</button>
+      <button class="btn primary" id="btnStart">Start</button>
       <button class="btn" id="btnHow">How to play</button>
-      <button class="btn hidden" id="btnContinue">Continue</button>
     </div>
     <div class="a2hs" id="a2hs">
       <b>Play it like an app:</b> in Safari tap <b>Share</b> → <b>Add to Home Screen</b>. It then runs full screen, even with no signal.
@@ -274,9 +285,20 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
       <b>Esc</b><span>pause</span>
     </div>
     <h2>The idea</h2>
-    <p>Trees and logs give <b>wood</b>. Rocks give <b>stone</b>. Bushes give <b>berries</b>, the shallows give <b>fish</b>. Your stockpile feeds the cubs — raiders will try to steal from it.</p>
-    <p>Different animals fear different things. A <b>roar</b> terrifies squirrels but barely bothers a wolf. Wolves keep well away from a <b>burning campfire</b>. Fire needs wood, so keep feeding it.</p>
+    <p>Trees and logs give <b>wood</b>. Rocks give <b>stone</b>. Bushes give <b>berries</b>, and water gives <b>fish</b>. Your stockpile feeds the cubs — raiders will try to steal from it.</p>
+    <p>Different animals fear different things. A <b>roar</b> terrifies squirrels but barely bothers a wolf. Wolves keep well away from a <b>burning campfire</b>. Only a big blaze turns a mountain lion. Birds ignore fire and fences completely — they hate a <b>carved totem</b>, and they can be slung.</p>
     <p><b>Yellow words</b> in conversations can be tapped — they go into your Word Bank with what they mean.</p>
+
+    <h2>Moving what you built</h2>
+    <p>Walk up to any fence, hedge, cairn or totem and the ACT button becomes <b>LIFT</b>. Carry it wherever it is needed and tap <b>Put down</b> — or <b>Salvage</b> it in the build menu to get most of the materials back. A wall in the wrong place is just wood you have not used yet.</p>
+
+    <h2>Level 2: the river country</h2>
+    <p>Deep water stops a bear. Three ways across: build a <b>Log Bridge</b> facing the water, <b>SWING</b> on a vine, or wade the <b>shallow ford</b> — which has a snapping turtle in it who will take a fish in payment.</p>
+    <p>A <b>Dug Pit</b> costs nothing but time, and catches anything that walks. Nothing that flies.</p>
+    <p>Your neighbours work for food, and unlike Rustle they always tell the truth: <b>Maple</b> the beaver lays a bridge for 3 fish, <b>Sooty</b> the crow tells you where the next raid is coming from for 4 berries, and <b>Bristle</b> the badger digs two pits for 5 berries.</p>
+
+    <h2>How hard?</h2>
+    <p><b>Cub Scout</b> is gentler and more generous. <b>Woodsbear</b> is the Deepwood as it is. <b>Winter Teeth</b> sends more animals, hungrier, and the fire eats wood fast. Change it any time from the pause menu → Levels &amp; difficulty.</p>
     <div class="rowbtns"><button class="btn primary" id="btnHowClose">Got it</button></div>
   </div>
 </div>
@@ -290,6 +312,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
       <button class="btn" id="btnWords">Word Bank</button>
       <button class="btn" id="btnHow2">How to play</button>
       <button class="btn" id="btnSound">Sound: on</button>
+      <button class="btn" id="btnTitle">Levels &amp; difficulty</button>
       <button class="btn warn" id="btnRestart">Restart level</button>
     </div>
   </div>
@@ -408,7 +431,7 @@ const Sound = {
    ================================================================== */
 const Save = {
   key: 'deepwood.save.v1',
-  data: { words: {}, foxHonesty: 25, sound: true, view: 'top', level1Done: false, bestBerries: 0 },
+  data: { words: {}, foxHonesty: 25, sound: true, view: 'top', done: {}, bestBerries: 0, level: 1, diff: 'normal' },
   load() {
     try {
       const raw = localStorage.getItem(this.key);
@@ -747,10 +770,307 @@ sprite('cairn_side', 46, 56, (x, w, h) => {
 });
 sprite('stone_side', 14, 12, (x, w, h) => ell(x, w / 2, h / 2, w * .45, h * .45, '#9aa3a8'));
 
+/* ---------- level two: the river country ---------- */
+
+/* wings seen from above: body down the middle, feathers spread wide */
+function birdTop(x, w, h, o) {
+  const cx = w / 2, cy = h / 2;
+  x.save(); x.translate(cx, cy);
+  const flap = o.flap === undefined ? 1 : o.flap;
+  for (const sgn of [-1, 1]) {
+    // a swept wing: broad at the shoulder, tapering to a splayed tip
+    poly(x, [
+      [w * .10, sgn * h * .06],
+      [-w * .02, sgn * h * .10],
+      [-w * .16, sgn * h * .44 * flap],
+      [w * .02, sgn * h * .47 * flap],
+      [w * .16, sgn * h * .16]
+    ], o.wing);
+    poly(x, [
+      [w * .06, sgn * h * .08],
+      [-w * .10, sgn * h * .40 * flap],
+      [w * .00, sgn * h * .41 * flap],
+      [w * .12, sgn * h * .14]
+    ], o.wing2);
+    // feather tips
+    for (let i = 0; i < 3; i++) {
+      poly(x, [
+        [-w * (.14 - i * .04), sgn * h * (.42 - i * .02) * flap],
+        [-w * (.24 - i * .04), sgn * h * (.50 - i * .03) * flap],
+        [-w * (.10 - i * .04), sgn * h * (.46 - i * .02) * flap]
+      ], o.wing);
+    }
+  }
+  poly(x, [[-w * .30, -h * .11], [-w * .30, h * .11], [-w * .48, h * .05], [-w * .48, -h * .05]], o.wing2);  // tail
+  ell(x, -w * .04, 0, w * .21, h * .12, o.body);
+  ell(x, -w * .04, 0, w * .14, h * .07, o.wing2);
+  ell(x, w * .21, 0, w * .10, h * .075, o.head);
+  poly(x, [[w * .29, -h * .028], [w * .29, h * .028], [w * .45, 0]], o.beak);
+  x.restore();
+}
+
+/* the same bird from the side, either flying or standing */
+function birdSide(x, w, h, o) {
+  const gy = h * .97;
+  if (o.legs) {
+    x.strokeStyle = o.leg || '#c9a06a'; x.lineWidth = w * .045;
+    x.beginPath(); x.moveTo(w * .46, h * .52); x.lineTo(w * .42, gy); x.stroke();
+    x.beginPath(); x.moveTo(w * .56, h * .52); x.lineTo(w * .60, gy); x.stroke();
+  }
+  ell(x, w * .48, h * (o.legs ? .38 : .58), w * .27, h * (o.legs ? .20 : .17), o.body);
+  ell(x, w * .44, h * (o.legs ? .40 : .60), w * .20, h * (o.legs ? .14 : .11), o.body2 || o.body);
+  // wing
+  x.save(); x.translate(w * .46, h * (o.legs ? .34 : .54)); x.rotate(o.legs ? .2 : -.25);
+  ell(x, 0, 0, w * .26, h * .11, o.wing);
+  ell(x, -w * .06, 0, w * .17, h * .06, o.wing2);
+  x.restore();
+  // neck and head
+  x.strokeStyle = o.neck || o.body; x.lineWidth = w * (o.legs ? .07 : .10);
+  x.beginPath(); x.moveTo(w * .64, h * (o.legs ? .34 : .54));
+  x.quadraticCurveTo(w * .74, h * (o.legs ? .18 : .44), w * .78, h * (o.legs ? .13 : .40)); x.stroke();
+  ell(x, w * .80, h * (o.legs ? .11 : .38), w * .08, h * .07, o.head);
+  poly(x, [[w * .86, h * (o.legs ? .09 : .36)], [w * .86, h * (o.legs ? .14 : .41)], [w * .99, h * (o.legs ? .12 : .385)]], o.beak);
+  eye(x, w * .82, h * (o.legs ? .09 : .36), w * .022, o.eye || '#1b1410');
+  poly(x, [[w * .22, h * (o.legs ? .32 : .52)], [w * .22, h * (o.legs ? .46 : .66)], [w * .02, h * (o.legs ? .40 : .60)]], o.wing2);
+}
+
+const WCAT = { body: '#8a7a5e', light: '#a2926f', dark: '#5f5340', muz: '#efe3cc', eye: '#8fd06a', ears: 1 };
+sprite('wildcat_top', 34, 44, (x, w, h) => {
+  quadTop(x, w, h, { ...WCAT, tail: '#5f5340', tailW: 5 });
+  x.strokeStyle = 'rgba(60,50,36,.6)'; x.lineWidth = 2;
+  for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(w * (.34 + i * .09), h * .34); x.lineTo(w * (.34 + i * .09), h * .66); x.stroke(); }
+});
+sprite('wildcat_side', 54, 40, (x, w, h) => {
+  quadSide(x, w, h, { ...WCAT, tail: '#5f5340', tailW: 5, tailUp: 1 });
+  x.strokeStyle = 'rgba(60,50,36,.55)'; x.lineWidth = 2;
+  for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(w * (.34 + i * .08), h * .38); x.lineTo(w * (.36 + i * .08), h * .68); x.stroke(); }
+});
+
+sprite('ostrich_top', 40, 46, (x, w, h) => birdTop(x, w, h, { wing: '#4a443c', wing2: '#6d6459', body: '#3b3630', head: '#d8bfa0', beak: '#e8b06a', flap: .55 }));
+sprite('ostrich_side', 56, 96, (x, w, h) => {
+  const gy = h * .99;
+  x.strokeStyle = '#d9b183'; x.lineWidth = w * .07;
+  x.beginPath(); x.moveTo(w * .46, h * .62); x.lineTo(w * .38, gy); x.stroke();
+  x.beginPath(); x.moveTo(w * .56, h * .62); x.lineTo(w * .66, gy); x.stroke();
+  ell(x, w * .50, h * .55, w * .32, h * .18, '#3b3630');
+  ell(x, w * .44, h * .58, w * .22, h * .12, '#4a443c');
+  ell(x, w * .40, h * .50, w * .20, h * .09, '#6d6459');
+  x.strokeStyle = '#c9ab8c'; x.lineWidth = w * .10;
+  x.beginPath(); x.moveTo(w * .66, h * .48); x.quadraticCurveTo(w * .80, h * .30, w * .74, h * .12); x.stroke();
+  ell(x, w * .74, h * .09, w * .10, h * .05, '#d8bfa0');
+  poly(x, [[w * .82, h * .075], [w * .82, h * .105], [w * .98, h * .09]], '#e8b06a');
+  eye(x, w * .76, h * .07, w * .028, '#241a12');
+});
+
+sprite('vulture_top', 52, 46, (x, w, h) => birdTop(x, w, h, { wing: '#3a332c', wing2: '#574c40', body: '#2c2621', head: '#c98d8d', beak: '#e8c06a' }));
+sprite('vulture_side', 62, 46, (x, w, h) => birdSide(x, w, h, { wing: '#3a332c', wing2: '#574c40', body: '#2c2621', body2: '#3a332c', head: '#c98d8d', beak: '#e8c06a', neck: '#b57f7f' }));
+sprite('albatross_top', 60, 44, (x, w, h) => birdTop(x, w, h, { wing: '#e9e6dd', wing2: '#c2bcae', body: '#f4f1e8', head: '#f7f5ee', beak: '#f0c060' }));
+sprite('albatross_side', 64, 42, (x, w, h) => birdSide(x, w, h, { wing: '#e9e6dd', wing2: '#c2bcae', body: '#f4f1e8', body2: '#e2ded2', head: '#f7f5ee', beak: '#f0c060', neck: '#f0ede4' }));
+sprite('crow_top', 30, 26, (x, w, h) => birdTop(x, w, h, { wing: '#241f22', wing2: '#3a3238', body: '#151214', head: '#151214', beak: '#3f3a33', flap: .8 }));
+sprite('crow_side', 34, 28, (x, w, h) => birdSide(x, w, h, { wing: '#241f22', wing2: '#3a3238', body: '#151214', head: '#1a161a', beak: '#3f3a33', neck: '#151214', legs: 1, leg: '#4a423a', eye: '#f2c14e' }));
+
+sprite('gator_top', 74, 34, (x, w, h) => {
+  poly(x, [[w * .06, h * .5], [w * .30, h * .30], [w * .74, h * .26], [w * .96, h * .42], [w * .96, h * .58], [w * .74, h * .74], [w * .30, h * .70]], '#4b6b3f');
+  poly(x, [[w * .30, h * .34], [w * .74, h * .32], [w * .74, h * .68], [w * .30, h * .66]], '#5d8150');
+  for (let i = 0; i < 6; i++) ell(x, w * (.34 + i * .07), h * (i % 2 ? .40 : .60), 2.6, 2.6, '#3a5531');
+  ell(x, w * .88, h * .38, w * .03, h * .06, '#f2c14e');
+  ell(x, w * .88, h * .62, w * .03, h * .06, '#f2c14e');
+  x.strokeStyle = '#4b6b3f'; x.lineWidth = h * .16;
+  x.beginPath(); x.moveTo(w * .10, h * .5); x.lineTo(w * -.02, h * .5); x.stroke();
+});
+sprite('gator_side', 82, 30, (x, w, h) => {
+  poly(x, [[w * .02, h * .62], [w * .22, h * .44], [w * .72, h * .38], [w * .95, h * .52], [w * .95, h * .72], [w * .20, h * .78]], '#4b6b3f');
+  for (let i = 0; i < 7; i++) poly(x, [[w * (.26 + i * .07), h * .44], [w * (.30 + i * .07), h * .30], [w * (.34 + i * .07), h * .44]], '#3a5531');
+  ell(x, w * .84, h * .48, w * .04, h * .09, '#f2c14e');
+  poly(x, [[w * .72, h * .58], [w * .98, h * .60], [w * .72, h * .70]], '#e8e2d0');
+});
+
+sprite('turtle_top', 44, 40, (x, w, h) => {
+  ell(x, w * .5, h * .5, w * .40, h * .40, '#5a5340');
+  ell(x, w * .5, h * .5, w * .30, h * .30, '#736a50');
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; ell(x, w * .5 + Math.cos(a) * w * .18, h * .5 + Math.sin(a) * h * .18, w * .07, h * .07, '#8a7f60'); }
+  ell(x, w * .90, h * .5, w * .09, h * .08, '#6b7a4a');
+  ell(x, w * .95, h * .47, w * .02, h * .02, '#1b1410');
+});
+sprite('turtle_side', 52, 32, (x, w, h) => {
+  ell(x, w * .46, h * .60, w * .40, h * .30, '#5a5340');
+  ell(x, w * .46, h * .54, w * .34, h * .20, '#736a50');
+  ell(x, w * .84, h * .58, w * .13, h * .11, '#6b7a4a');
+  poly(x, [[w * .90, h * .60], [w * .99, h * .58], [w * .90, h * .66]], '#4f5c38');
+  eye(x, w * .88, h * .54, w * .025, '#1b1410');
+  ell(x, w * .24, h * .86, w * .09, h * .06, '#6b7a4a');
+  ell(x, w * .62, h * .86, w * .09, h * .06, '#6b7a4a');
+});
+
+const BEAV = { body: '#6b4a30', light: '#7d5a3a', dark: '#4a3220', muz: '#c19a72', eye: '#2b1d13' };
+sprite('beaver_top', 34, 42, (x, w, h) => {
+  ell(x, w * .16, h * .5, w * .16, h * .26, '#4a3220');           // paddle tail
+  quadTop(x, w, h, BEAV);
+});
+sprite('beaver_side', 46, 36, (x, w, h) => {
+  quadSide(x, w, h, BEAV);
+  ell(x, w * .14, h * .74, w * .16, h * .09, '#4a3220');
+  ell(x, w * .93, h * .46, w * .05, h * .05, '#f0e2c0');          // big tooth
+});
+const BADG = { body: '#4a4740', light: '#5c5850', dark: '#2e2b26', muz: '#f0ece2', eye: '#1b1410', ears: 1 };
+sprite('badger_top', 36, 44, (x, w, h) => {
+  quadTop(x, w, h, BADG);
+  x.fillStyle = '#f0ece2';
+  x.fillRect(w * .60, h * .44, w * .30, h * .05);
+  x.fillRect(w * .60, h * .51, w * .30, h * .05);
+});
+sprite('badger_side', 50, 34, (x, w, h) => {
+  quadSide(x, w, h, BADG);
+  x.strokeStyle = '#f0ece2'; x.lineWidth = h * .09;
+  x.beginPath(); x.moveTo(w * .70, h * .30); x.lineTo(w * .95, h * .40); x.stroke();
+});
+
+/* ---------- what you build in level two ---------- */
+sprite('hedge_top', 110, 34, (x, w, h) => {
+  rr(x, 0, h * .26, w, h * .48, h * .24, '#42351f');
+  for (let i = 0; i < 16; i++) { const bx = w * (.04 + i * .06); x.strokeStyle = i % 2 ? '#5d4a2c' : '#3d5f2b'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(bx, h * .16); x.lineTo(bx + 5, h * .84); x.stroke(); }
+  for (let i = 0; i < 14; i++) ell(x, w * (.06 + i * .07), h * (.34 + (i % 2) * .3), 2.4, 2.4, '#8fd06a');
+});
+sprite('hedge_side', 116, 66, (x, w, h) => {
+  x.strokeStyle = '#42351f'; x.lineWidth = 4.5;
+  for (let i = 0; i < 15; i++) { const bx = w * (.03 + i * .068); x.beginPath(); x.moveTo(bx, h); x.quadraticCurveTo(bx + (i % 2 ? 7 : -7), h * .42, bx + (i % 2 ? -5 : 6), h * .10); x.stroke(); }
+  x.strokeStyle = '#5d4a2c'; x.lineWidth = 3.5;
+  x.beginPath(); x.moveTo(w * .02, h * .48); x.lineTo(w * .98, h * .42); x.stroke();
+  x.beginPath(); x.moveTo(w * .02, h * .72); x.lineTo(w * .98, h * .66); x.stroke();
+  for (let i = 0; i < 18; i++) ell(x, w * (.04 + i * .055), h * (.26 + hashRnd(i) * .5), 2.8, 2.8, '#3d7a2b');
+});
+sprite('bridge_top', 200, 60, (x, w, h) => {
+  rr(x, 0, h * .12, w, h * .76, 6, '#6d4e35');
+  for (let i = 0; i < 14; i++) { x.fillStyle = i % 2 ? '#7d5a3a' : '#5b402c'; x.fillRect(w * (.02 + i * .07), h * .14, w * .055, h * .72); }
+  x.fillStyle = '#4a3423'; x.fillRect(0, h * .06, w, h * .07); x.fillRect(0, h * .87, w, h * .07);
+});
+sprite('bridge_side', 200, 26, (x, w, h) => {
+  rr(x, 0, h * .30, w, h * .34, 4, '#6d4e35');
+  x.fillStyle = '#4a3423'; x.fillRect(0, h * .62, w, h * .12);
+  for (let i = 0; i < 6; i++) { x.fillStyle = '#5b402c'; x.fillRect(w * (.06 + i * .16), h * .18, w * .02, h * .5); }
+});
+sprite('totem_top', 44, 44, (x, w, h) => {
+  ell(x, w * .5, h * .5, w * .40, h * .40, '#3f2c1c');
+  ell(x, w * .5, h * .5, w * .32, h * .32, '#7d5a3a');
+  ell(x, w * .5, h * .5, w * .22, h * .22, '#a2794f');
+  ell(x, w * .38, h * .42, w * .06, h * .06, '#2a1c14');
+  ell(x, w * .62, h * .42, w * .06, h * .06, '#2a1c14');
+  ell(x, w * .50, h * .58, w * .10, h * .06, '#c19a72');
+  ell(x, w * .50, h * .56, w * .035, h * .025, '#2a1c14');
+  ell(x, w * .30, h * .28, w * .07, h * .07, '#6d4e35');
+  ell(x, w * .70, h * .28, w * .07, h * .07, '#6d4e35');
+});
+sprite('totem_side', 44, 100, (x, w, h) => {
+  rr(x, w * .30, h * .16, w * .40, h * .84, 4, '#5b402c');
+  rr(x, w * .34, h * .16, w * .12, h * .84, 3, '#6d4e35');
+  ell(x, w * .50, h * .18, w * .34, h * .16, '#7d5a3a');         // carved bear head
+  ell(x, w * .28, h * .10, w * .10, h * .08, '#6d4e35');
+  ell(x, w * .72, h * .10, w * .10, h * .08, '#6d4e35');
+  ell(x, w * .50, h * .24, w * .13, h * .07, '#c19a72');
+  ell(x, w * .50, h * .22, w * .04, h * .03, '#2a1c14');
+  eye(x, w * .38, h * .16, w * .05, '#2a1c14');
+  eye(x, w * .62, h * .16, w * .05, '#2a1c14');
+  for (let i = 0; i < 3; i++) { x.strokeStyle = '#4a3423'; x.lineWidth = 2; x.beginPath(); x.moveTo(w * .32, h * (.42 + i * .17)); x.lineTo(w * .68, h * (.42 + i * .17)); x.stroke(); }
+});
+sprite('pit_top', 64, 64, (x, w, h) => {
+  ell(x, w * .5, h * .5, w * .46, h * .42, '#6a5a3a');            // scraped rim
+  ell(x, w * .5, h * .5, w * .38, h * .34, '#4b4029');
+  for (let i = 0; i < 16; i++) {                                   // leaves laid over it
+    const a = hashRnd(i * 2.3) * TAU, r = hashRnd(i * 5.7) * w * .34;
+    ell(x, w * .5 + Math.cos(a) * r, h * .5 + Math.sin(a) * r * .9, w * .09, w * .05,
+      ['#6b8f43', '#7a6034', '#8a6a3a', '#5c7a37'][i % 4], a);
+  }
+  x.strokeStyle = 'rgba(20,16,10,.5)'; x.lineWidth = 2;
+  x.beginPath(); x.ellipse(w * .5, h * .5, w * .40, h * .36, 0, 0, TAU); x.stroke();
+});
+sprite('pit_side', 60, 16, (x, w, h) => {
+  ell(x, w * .5, h * .6, w * .46, h * .38, 'rgba(24,20,14,.6)');
+  for (let i = 0; i < 8; i++) ell(x, w * (.12 + i * .1), h * (.4 + hashRnd(i) * .4), w * .06, h * .16, i % 2 ? '#6b8f43' : '#7a6034');
+});
+sprite('pitopen_top', 64, 64, (x, w, h) => {
+  ell(x, w * .5, h * .5, w * .46, h * .42, '#6a5a3a');
+  ell(x, w * .5, h * .52, w * .38, h * .34, '#241d12');
+  ell(x, w * .5, h * .55, w * .29, h * .25, '#0d0b07');
+  for (let i = 0; i < 6; i++) {
+    const a = hashRnd(i * 7.1) * TAU;
+    ell(x, w * .5 + Math.cos(a) * w * .40, h * .5 + Math.sin(a) * h * .36, w * .07, w * .045, '#7a6034', a);
+  }
+});
+sprite('pitopen_side', 60, 18, (x, w, h) => {
+  ell(x, w * .5, h * .6, w * .46, h * .36, '#2a2419');
+  ell(x, w * .5, h * .66, w * .36, h * .26, '#12100b');
+});
+sprite('fall_side', 150, 190, (x, w, h) => {
+  // rock walls either side
+  poly(x, [[0, h], [w * .06, h * .22], [w * .20, h * .10], [w * .24, h], ], '#5b544b');
+  poly(x, [[w, h], [w * .94, h * .20], [w * .80, h * .08], [w * .76, h]], '#4a443c');
+  poly(x, [[w * .20, h * .10], [w * .80, h * .08], [w * .80, h * .20], [w * .20, h * .22]], '#6b6259');
+  // the sheet of water
+  const g = x.createLinearGradient(0, h * .12, 0, h);
+  g.addColorStop(0, '#f4fdff'); g.addColorStop(.35, '#dff2f9'); g.addColorStop(1, '#b7dfee');
+  x.fillStyle = g;
+  x.beginPath();
+  x.moveTo(w * .24, h * .16); x.lineTo(w * .76, h * .14);
+  x.lineTo(w * .82, h * .96); x.lineTo(w * .18, h * .96);
+  x.closePath(); x.fill();
+  // threads
+  x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 3;
+  for (let i = 0; i < 9; i++) {
+    const sx = w * (.27 + i * .055);
+    x.beginPath(); x.moveTo(sx, h * (.18 + hashRnd(i) * .1));
+    x.quadraticCurveTo(sx + 4, h * .55, sx + (i % 2 ? 6 : -6), h * (.80 + hashRnd(i * 3) * .12));
+    x.stroke();
+  }
+  // the lip, and the foam where it lands
+  x.fillStyle = '#eaf9ff'; rr(x, w * .22, h * .12, w * .56, h * .05, 3, '#eaf9ff');
+  for (let i = 0; i < 9; i++) {
+    ell(x, w * (.20 + i * .08), h * (.93 + (i % 2) * .03), w * .09, h * .035, 'rgba(255,255,255,.85)');
+  }
+  ell(x, w * .5, h * .97, w * .42, h * .035, '#cfeaf4');
+});
+sprite('fall_top', 190, 140, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#3d87a0'); g.addColorStop(.35, '#dff2f9'); g.addColorStop(1, '#f2fbff');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 3;
+  for (let i = 0; i < 10; i++) {
+    const sx = w * (.05 + i * .1);
+    x.beginPath(); x.moveTo(sx, h * .12); x.quadraticCurveTo(sx + 5, h * .5, sx - 4, h * .9); x.stroke();
+  }
+  for (let i = 0; i < 8; i++) ell(x, w * (.08 + i * .12), h * .93, w * .07, h * .07, 'rgba(255,255,255,.8)');
+  poly(x, [[0, 0], [w * .1, 0], [w * .06, h], [0, h]], '#5b544b');
+  poly(x, [[w, 0], [w * .9, 0], [w * .94, h], [w, h]], '#4a443c');
+});
+sprite('vine_top', 30, 30, (x, w, h) => {
+  ell(x, w * .5, h * .5, w * .30, h * .30, '#2f6130');
+  ell(x, w * .5, h * .5, w * .14, h * .14, '#5fae4c');
+});
+sprite('vine_side', 40, 150, (x, w, h) => {
+  x.strokeStyle = '#4a7a32'; x.lineWidth = 5;
+  x.beginPath(); x.moveTo(w * .5, 0);
+  for (let i = 1; i <= 8; i++) x.lineTo(w * (.5 + Math.sin(i * 1.1) * .18), h * i / 8);
+  x.stroke();
+  for (let i = 1; i < 9; i++) {
+    const vx = w * (.5 + Math.sin(i * 1.1) * .18), vy = h * i / 9;
+    ell(x, vx + (i % 2 ? 6 : -6), vy, w * .14, h * .022, '#5fae4c', i);
+  }
+  ell(x, w * .5, h * .97, w * .16, h * .02, '#3d7a2b');
+});
+
+
 /* ==================================================================
    6. THE WORLD — definitions, state, and the Level 1 clearing
    ================================================================== */
 const WORLD = { w: 2000, h: 2000 };
+
+/* Three ways to play the same woods. Every number here is a multiplier on
+   the values in DEF, so a new animal picks up the difficulty for free. */
+const DIFFS = {
+  easy:   { name: 'Cub Scout',    hp: .75, dmg: .6,  speed: .88, count: .7, yield: 1.4, burn: .7,  blurb: 'Fewer raiders, softer teeth, and the woods give more.' },
+  normal: { name: 'Woodsbear',    hp: 1,   dmg: 1,   speed: 1,   count: 1,  yield: 1,   burn: 1,   blurb: 'The Deepwood as it is.' },
+  hard:   { name: 'Winter Teeth', hp: 1.35, dmg: 1.45, speed: 1.12, count: 1.45, yield: .8, burn: 1.35, blurb: 'More of them, hungrier, and fire eats wood fast.' }
+};
+function D() { return DIFFS[(G && G.diffKey) || Save.data.diff || 'normal']; }
 
 // Everything that can stand in the woods. `h` is how tall it looks in
 // first person; `r` is its collision radius on the map.
@@ -770,91 +1090,190 @@ const DEF = {
   cub:     { r: 13, h: 32, top: 'cub_top', side: 'cub_side', hp: 34 },
   squirrel:{ r: 11, h: 28, top: 'squirrel_top', side: 'squirrel_side', hp: 10, speed: 168, dmg: 5, foe: 1, fearRoar: 1.0, fearFire: .45, hitR: 26, rate: .8 },
   wolf:    { r: 17, h: 46, top: 'wolf_top', side: 'wolf_side', hp: 44, speed: 116, dmg: 9, foe: 1, fearRoar: .22, fearFire: .95, hitR: 40, rate: 1.1 },
-  lion:    { r: 21, h: 50, top: 'lion_top', side: 'lion_side', hp: 115, speed: 136, dmg: 15, foe: 1, fearRoar: .1, fearFire: .5, hitR: 46, rate: 1.3 }
+  lion:    { r: 21, h: 50, top: 'lion_top', side: 'lion_side', hp: 115, speed: 136, dmg: 15, foe: 1, fearRoar: .1, fearFire: .5, hitR: 46, rate: 1.3 },
+
+  /* --- level two: the river country --- */
+  wildcat: { r: 14, h: 38, top: 'wildcat_top', side: 'wildcat_side', hp: 30, speed: 148, dmg: 7, foe: 1, fearRoar: .45, fearFire: .6, hitR: 34, rate: .85 },
+  ostrich: { r: 20, h: 92, top: 'ostrich_top', side: 'ostrich_side', hp: 70, speed: 170, dmg: 12, foe: 1, fearRoar: .35, fearFire: .55, hitR: 42, rate: 1.2 },
+  vulture: { r: 18, h: 54, top: 'vulture_top', side: 'vulture_side', hp: 38, speed: 132, dmg: 10, foe: 1, fly: 1, fearRoar: .12, fearFire: 0, fearTotem: 1, hitR: 38, rate: 1.0 },
+  albatross:{ r: 19, h: 50, top: 'albatross_top', side: 'albatross_side', hp: 30, speed: 158, dmg: 6, foe: 1, fly: 1, fearRoar: .3, fearFire: 0, fearTotem: 1, hitR: 36, rate: .9 },
+  gator:   { r: 22, h: 34, top: 'gator_top', side: 'gator_side', hp: 130, speed: 92, dmg: 18, foe: 1, aquatic: 1, fearRoar: .15, fearFire: .35, hitR: 44, rate: 1.4 },
+  turtle:  { r: 20, h: 32, top: 'turtle_top', side: 'turtle_side', hp: 160, speed: 42, dmg: 11, foe: 1, fearRoar: .05, fearFire: .3, hitR: 36, rate: 1.6 },
+
+  /* --- neighbours you can hire --- */
+  beaver:  { r: 15, h: 36, top: 'beaver_top', side: 'beaver_side', ally: 1 },
+  crow:    { r: 12, h: 30, top: 'crow_top', side: 'crow_side', ally: 1 },
+  badger:  { r: 16, h: 34, top: 'badger_top', side: 'badger_side', ally: 1 },
+
+  /* --- things you build, carry and dig --- */
+  hedge:   { r: 26, len: 46, blocker: 1, h: 66, top: 'hedge_top', side: 'hedge_side', hp: 300, movable: 1 },
+  bridge:  { r: 26, len: 96, h: 16, top: 'bridge_top', side: 'bridge_side', hp: 240, movable: 1, flat: 1 },
+  totem:   { r: 18, blocker: 1, h: 96, top: 'totem_top', side: 'totem_side', hp: 200, movable: 1 },
+  pit:     { r: 30, h: 12, top: 'pit_top', side: 'pit_side', flat: 1 },
+  vine:    { r: 14, h: 150, top: 'vine_top', side: 'vine_side' },
+  fall:    { r: 16, len: 95, h: 190, top: 'fall_top', side: 'fall_side' }
 };
+DEF.fence.movable = 1;
+DEF.cairn.movable = 1;
+DEF.totem.movable = 1;
 
 // The things Bramble knows how to build.
 const BUILDS = {
-  fire:  { name: 'Campfire', icon: '🔥', cost: { wood: 4 }, desc: 'Wolves will not come near flames. Burns down — feed it wood.' },
-  fence: { name: 'Bramble Fence', icon: '🌿', cost: { wood: 3 }, desc: 'A prickly wall. Animals must chew through it to get past.' },
-  cairn: { name: 'Stone Cairn', icon: '🪨', cost: { stone: 4 }, desc: 'A stack of throwing stones. Stand close and ACT to refill your sling.' }
+  fire:   { name: 'Campfire', icon: '🔥', cost: { wood: 4 }, desc: 'Wolves will not come near flames. Burns down — feed it wood.' },
+  fence:  { name: 'Bramble Fence', icon: '🌿', cost: { wood: 3 }, desc: 'A prickly wall. Animals must chew through it. LIFT it to move it.' },
+  hedge:  { name: 'Long Hedge', icon: '🌳', cost: { wood: 7 }, desc: 'Twice the fence, twice as stubborn. Lay it along the way they come.' },
+  cairn:  { name: 'Stone Cairn', icon: '🪨', cost: { stone: 4 }, desc: 'A stack of throwing stones. Stand close and ACT to refill your sling.' },
+  bridge: { name: 'Log Bridge', icon: '🌉', cost: { wood: 6 }, desc: 'Lay it across water and everyone can cross. Aim it at the far bank.', level: 2 },
+  totem:  { name: 'Carved Totem', icon: '🗿', cost: { wood: 5, stone: 3 }, desc: 'A bear face on a post. Big birds will not come near it.', level: 2 },
+  pit:    { name: 'Dug Pit', icon: '🕳', cost: {}, dig: 2.4, desc: 'A hole under leaves. Anything that walks falls in — birds do not.', level: 2 }
 };
+function buildAvailable(key) {
+  const b = BUILDS[key];
+  return !b.level || G.level >= b.level;
+}
+
+/* --- rivers ---------------------------------------------------------
+   Water is a list of rectangles. Deep water stops anything that walks;
+   a shallow ford lets you wade; a bridge makes a crossing anywhere.   */
+function waterDist(x, y) {
+  let best = 1e9;
+  for (const w of G.water) {
+    const dx = Math.max(w.x0 - x, 0, x - w.x1), dy = Math.max(w.y0 - y, 0, y - w.y1);
+    best = Math.min(best, Math.hypot(dx, dy));
+  }
+  return best;
+}
+function nearestWaterPoint(x, y) {
+  let best = null, bd = 1e9;
+  for (const w of G.water) {
+    const px = clamp(x, w.x0, w.x1), py = clamp(y, w.y0, w.y1);
+    const d = dist(x, y, px, py);
+    if (d < bd) { bd = d; best = { x: px, y: py, w }; }
+  }
+  return best;
+}
+function waterAt(x, y) {
+  for (const w of G.water) if (x > w.x0 && x < w.x1 && y > w.y0 && y < w.y1) return w;
+  return null;
+}
+function onBridge(x, y) {
+  for (const e of G.ents) {
+    if (e.dead || e.type !== 'bridge') continue;
+    const p = nearestOn(e, x, y);
+    if (dist(x, y, p.x, p.y) < 34) return e;
+  }
+  return null;
+}
+// Closest point on a long structure's spine, so hedges and bridges are
+// walls rather than circles.
+function nearestOn(e, x, y) {
+  if (!e.len) return { x: e.x, y: e.y };
+  const ca = Math.cos(e.a), sa = Math.sin(e.a);
+  const t = clamp((x - e.x) * ca + (y - e.y) * sa, -e.len, e.len);
+  return { x: e.x + ca * t, y: e.y + sa * t };
+}
+function waterPush(o) {
+  if (o.fly || DEF[o.type] && DEF[o.type].aquatic) return false;
+  for (const w of G.water) {
+    if (w.shallow) continue;
+    if (o.x > w.x0 - o.r && o.x < w.x1 + o.r && o.y > w.y0 - o.r && o.y < w.y1 + o.r) {
+      if (onBridge(o.x, o.y)) return false;
+      const dl = o.x - (w.x0 - o.r), dr = (w.x1 + o.r) - o.x;
+      const dt = o.y - (w.y0 - o.r), db = (w.y1 + o.r) - o.y;
+      const m = Math.min(dl, dr, dt, db);
+      if (m === dl) o.x = w.x0 - o.r; else if (m === dr) o.x = w.x1 + o.r;
+      else if (m === dt) o.y = w.y0 - o.r; else o.y = w.y1 + o.r;
+      return true;
+    }
+  }
+  return false;
+}
 
 let G = null;   // the whole game state lives here
 let nextId = 1;
 
 function makeEnt(type, x, y, extra) {
   const d = DEF[type];
+  const hp = Math.round((d.hp || 1) * (d.foe ? D().hp : 1));
   const e = Object.assign({
     id: nextId++, type, x, y, a: rnd(TAU), r: d.r, dead: false,
-    hp: d.hp || 1, maxhp: d.hp || 1, bob: rnd(TAU), vx: 0, vy: 0,
+    hp, maxhp: hp, bob: rnd(TAU), vx: 0, vy: 0, len: d.len || 0,
+    z: d.fly ? 130 : 0, fly: d.fly || 0,
     charges: d.harvest ? d.harvest.charges : 0, regrow: 0
   }, extra || {});
   return e;
 }
 
-function newGame() {
+function newGame(level) {
+  const lv = LEVELS[level] || LEVELS[1];
   G = {
+    level: lv.n, levelDef: lv,
+    diffKey: Save.data.diff || 'normal',
     t: 0, dt: 0, started: false, paused: false, over: false,
     view: Save.data.view === 'fp' ? 'fp' : 'top',
-    cam: { x: 1000, y: 1180, a: -Math.PI / 2, shake: 0, pitch: 0 },
+    cam: { x: 0, y: 0, a: -Math.PI / 2, shake: 0, pitch: 0 },
     bear: {
-      x: 1000, y: 1180, a: -Math.PI / 2, r: 22, hp: 100, maxhp: 100,
+      x: 0, y: 0, a: -Math.PI / 2, r: 22, hp: 100, maxhp: 100,
       stam: 100, maxstam: 100, vx: 0, vy: 0, walk: 0, swatT: 0, roarT: 0, slingT: 0,
-      hurtT: 0, gatherT: 0, gatherTarget: null, knockT: 0
+      hurtT: 0, gatherT: 0, gatherTarget: null, knockT: 0, swing: null, digT: 0
     },
-    ents: [], fx: [], shots: [],
+    ents: [], fx: [], shots: [], water: [], falls: [],
     res: { wood: 0, stone: 0, berry: 0, fish: 0 },
-    stock: null, den: null, foxEnt: null, cubs: [],
-    stockBerries: 12, stolen: 0, chased: 0, cubsHurt: 0, timesDown: 0,
-    build: { sel: null, open: false },
+    stock: null, den: null, foxEnt: null, cubs: [], allies: {},
+    stockBerries: 12, stolen: 0, chased: 0, cubsHurt: 0, timesDown: 0, hired: 0,
+    build: { sel: null, open: false }, carry: null,
     story: { flags: {} },
-    fox: { honesty: Save.data.foxHonesty || 25, liedThisLevel: false, toldTruth: false, tipDir: null, tipWasTrue: null },
+    fox: { honesty: Save.data.foxHonesty || 25, tipDir: null, tipWasTrue: null },
     quest: { text: '', hint: '', marker: null },
     time: { k: 0, target: 0 }      // 0 = bright day, 1 = deep night
   };
+  lv.build(G);
+  G.cam.x = G.bear.x; G.cam.y = G.bear.y;
+  layoutSprings();
+  GFX.clearing = null;
+  return G;
+}
 
+/* --- pieces every level is made of --------------------------------- */
+function placeFamily(cx, cy, foxAt) {
   const E = G.ents;
-  const cx = 1000, cy = 1180;
-
-  // --- the den and the family -------------------------------------
   G.den = makeEnt('den', cx, cy + 60); E.push(G.den);
   G.stock = makeEnt('stock', cx + 120, cy - 10); E.push(G.stock);
   for (let i = 0; i < 2; i++) {
     const c = makeEnt('cub', cx - 60 + i * 44, cy - 10, { home: { x: cx, y: cy + 20 }, wander: rnd(TAU), safe: false, scared: 0 });
     G.cubs.push(c); E.push(c);
   }
-  G.foxEnt = makeEnt('fox', cx - 250, cy - 190, { talkT: 0 }); E.push(G.foxEnt);
+  G.foxEnt = makeEnt('fox', foxAt ? foxAt.x : cx - 250, foxAt ? foxAt.y : cy - 190, { talkT: 0 });
+  E.push(G.foxEnt);
+  G.bear.x = cx; G.bear.y = cy - 60;
+}
 
-  // --- a ring of woods around the clearing -------------------------
-  const clearR = 330;
-  for (let i = 0; i < 190; i++) {
-    const a = rnd(TAU), rad = clearR + Math.pow(rnd(1), .55) * 620;
+function scatterWoods(cx, cy, o) {
+  const E = G.ents;
+  for (let i = 0; i < o.trees; i++) {
+    const a = rnd(TAU), rad = o.clear + Math.pow(rnd(1), .55) * o.spread;
     const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad * .95;
     if (x < 60 || x > WORLD.w - 60 || y < 60 || y > WORLD.h - 60) continue;
     E.push(makeEnt(chance(.45) ? 'pine' : 'tree', x, y));
   }
-  // a few trees inside the clearing so there is wood close to home
-  for (let i = 0; i < 7; i++) {
-    const a = rnd(TAU), rad = 150 + rnd(160);
-    E.push(makeEnt('tree', cx + Math.cos(a) * rad, cy + Math.sin(a) * rad));
-  }
-  // fallen logs, rocks, berry bushes
-  for (let i = 0; i < 14; i++) { const a = rnd(TAU), rad = 120 + rnd(520); E.push(makeEnt('log', cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, { a: rnd(TAU) })); }
-  for (let i = 0; i < 20; i++) { const a = rnd(TAU), rad = 160 + rnd(600); E.push(makeEnt('rock', cx + Math.cos(a) * rad, cy + Math.sin(a) * rad)); }
-  for (let i = 0; i < 22; i++) { const a = rnd(TAU), rad = 140 + rnd(560); E.push(makeEnt('bush', cx + Math.cos(a) * rad, cy + Math.sin(a) * rad)); }
-  // a cluster of good berry bushes to the west — the "berry patch"
-  for (let i = 0; i < 7; i++) E.push(makeEnt('bush', cx - 430 + rnd(160), cy - 120 + rnd(200)));
-  // the shallows, north: fishing water is a strip of the map, not an entity
-  G.water = { y0: 250, y1: 400 };
-  for (let i = 0; i < 7; i++) E.push(makeEnt('rock', 300 + rnd(1400), 480 + rnd(90)));
+  const ring = (type, n, r0, r1, extra) => {
+    for (let i = 0; i < n; i++) {
+      const a = rnd(TAU), rad = r0 + rnd(r1 - r0);
+      E.push(makeEnt(type, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, extra));
+    }
+  };
+  ring('tree', o.inner || 0, 150, 310);
+  ring('log', o.logs, 120, o.spread * .85, { a: rnd(TAU) });
+  ring('rock', o.rocks, 160, o.spread);
+  ring('bush', o.bushes, 140, o.spread * .9);
+}
 
-  // Keep the stream and its bank clear: a pine growing out of the shallows
-  // looks wrong, and worse, it stops you standing where the fish are.
-  G.ents = G.ents.filter(e => e.y > G.water.y1 + 70 || !(DEF[e.type].blocker || DEF[e.type].harvest));
-
-  layoutSprings();
-  return G;
+// Nothing should grow in the river or crowd the bank you fish from.
+function clearBanks(pad) {
+  G.ents = G.ents.filter(e => {
+    if (!(DEF[e.type].blocker || DEF[e.type].harvest)) return true;
+    return waterDist(e.x, e.y) > (pad || 70);
+  });
 }
 
 // Nudge overlapping scenery apart so nothing grows out of a boulder.
@@ -986,10 +1405,12 @@ const BEAR_SPEED = 186;
 function collideWorld(o, dt) {
   o.x = clamp(o.x, 40, WORLD.w - 40);
   o.y = clamp(o.y, 40, WORLD.h - 40);
+  if (o.fly || o.swing) return null;      // wings and vines ignore all this
   let bumped = null;
   for (const e of G.ents) {
     if (e.dead || !DEF[e.type].blocker) continue;
-    const want = o.r + e.r, dx = o.x - e.x, dy = o.y - e.y;
+    const c = nearestOn(e, o.x, o.y);
+    const want = o.r + e.r, dx = o.x - c.x, dy = o.y - c.y;
     const d2 = dx * dx + dy * dy;
     if (d2 < want * want && d2 > 0.01) {
       const d = Math.sqrt(d2), push = (want - d);
@@ -997,6 +1418,7 @@ function collideWorld(o, dt) {
       bumped = e;
     }
   }
+  if (waterPush(o) && !bumped) bumped = { type: 'water' };
   return bumped;
 }
 
@@ -1010,8 +1432,13 @@ function updateBear(dt) {
   }
   IN.look = 0;
 
+  if (b.swing) { updateSwing(dt); return; }
+  if (b.digT > 0) { updateDig(dt); }
+
   let speed = BEAR_SPEED * (b.knockT > 0 ? .3 : 1);
   if (b.gatherT > 0) speed *= .35;
+  if (b.digT > 0) speed *= .2;
+  if (G.carry) speed *= .78;           // walls are heavy
 
   let dx = 0, dy = 0;
   if (G.view === 'fp') {
@@ -1149,17 +1576,22 @@ function actionTarget(skipTalk) {
     if (e.dead) continue;
     switch (e.type) {
       case 'fox':   if (!skipTalk) add(0, e, 92, 'talk'); break;
+      case 'vine':  add(1, e, 74, 'swing'); break;
+      case 'turtle': if (G.res.fish > 0 && !e.flee) add(1, e, 78, 'feedturtle'); break;
       case 'fire':  add(1, e, 62, G.res.wood > 0 ? 'feed' : 'feed-nowood'); break;
       case 'cairn': add(1, e, 62, e.stones > 0 ? 'stones' : 'stones-empty'); break;
       case 'stock': add(1, e, 62, 'stock'); break;
       case 'den':   add(1, e, 62, G.den.hp < G.den.maxhp && G.res.wood > 0 ? 'repair' : 'den'); break;
       default:
-        if (DEF[e.type].harvest && e.charges > 0) add(3, e, 58, 'gather');
+        if (DEF[e.type].ally) { if (!skipTalk) add(0, e, 92, 'hire'); }
+        else if (DEF[e.type].movable && !G.carry) add(1, e, 56, 'lift');
+        else if (DEF[e.type].harvest && e.charges > 0) add(3, e, 58, 'gather');
     }
   }
-  // The shallows are terrain rather than an entity.
-  if (b.y < G.water.y1 + 70 && b.y > G.water.y0 - 40) {
-    tiers[2].push({ e: { x: b.x, y: G.water.y1, r: 0, type: 'water' }, kind: 'fish', d: 0 });
+  // Water is terrain rather than an entity: fish from wherever you can reach it.
+  const wp = nearestWaterPoint(b.x, b.y);
+  if (wp && dist(b.x, b.y, wp.x, wp.y) < 62) {
+    tiers[2].push({ e: { x: wp.x, y: wp.y, r: 0, type: 'water' }, kind: 'fish', d: 0 });
   }
   for (const tier of tiers) {
     if (!tier.length) continue;
@@ -1178,6 +1610,10 @@ function doAct(fromHold) {
   b.a = Math.atan2(t.e.y - b.y, t.e.x - b.x);
   switch (t.kind) {
     case 'talk': Story.talkToFox(); break;
+    case 'hire': Story.talkToAlly(t.e); break;
+    case 'swing': startSwing(t.e); break;
+    case 'feedturtle': feedTurtle(t.e); break;
+    case 'lift': liftStructure(t.e); break;
     case 'feed':
       G.res.wood--; t.e.fuel = Math.min(48, t.e.fuel + 13); Sound.fire();
       addFx({ kind: 'spark', x: t.e.x, y: t.e.y, life: .7 });
@@ -1194,6 +1630,84 @@ function doAct(fromHold) {
     case 'stock': useStockpile(); break;
     case 'fish': case 'gather': startGather(t.e, t.kind); break;
   }
+}
+
+// A snapping turtle is not really an enemy — it is hungry and territorial.
+function feedTurtle(e) {
+  G.res.fish--;
+  e.flee = true; e.fear = 2; e.speedBoost = .8;
+  G.story.flags.turtleFed = true;
+  Sound.good();
+  addFx({ kind: 'pickup', x: e.x, y: e.y - 20, life: 1.1, text: 'shared a fish' });
+  UI.toast('The snapping turtle takes the fish and lets you pass.', 'good');
+}
+
+/* ---------- carrying your own walls around ---------- */
+function liftStructure(e) {
+  if (G.carry) { UI.toast('Your paws are full already.', 'info'); return; }
+  G.carry = { type: e.type, hp: e.hp, maxhp: e.maxhp, stones: e.stones, len: e.len, a: e.a };
+  e.dead = true;
+  G.build.sel = null;
+  Sound.pick();
+  UI.toast('Picked up the ' + (BUILDS[e.type] ? BUILDS[e.type].name : e.type) + '. Tap BUILD to set it down.', 'good');
+  G.build.open = true; UI.renderSheet();
+}
+function salvageCarried() {
+  if (!G.carry) return;
+  const b = BUILDS[G.carry.type];
+  let got = [];
+  if (b) for (const k in b.cost) {
+    const n = Math.max(1, Math.floor(b.cost[k] * .7));
+    G.res[k] += n; got.push(n + ' ' + k);
+  }
+  UI.toast(got.length ? 'Pulled it apart: +' + got.join(', ') : 'Pulled it apart.', 'good');
+  Sound.chop();
+  G.carry = null; G.build.open = false; UI.renderSheet();
+}
+
+/* ---------- vines ---------- */
+function startSwing(vine) {
+  const b = G.bear;
+  if (b.swing) return;
+  const a = b.a;
+  const land = { x: vine.x + Math.cos(a) * 330, y: vine.y + Math.sin(a) * 330 };
+  b.swing = { t: 0, dur: 1.15, x0: b.x, y0: b.y, x1: clamp(land.x, 60, WORLD.w - 60), y1: clamp(land.y, 60, WORLD.h - 60) };
+  cancelGather();
+  Sound.env('sine', 220, 700, .5, .12);
+  Sound.noise(.6, .12, 900, 0, 300);
+  G.story.flags.swung = true;
+}
+function updateSwing(dt) {
+  const b = G.bear, sw = b.swing;
+  sw.t += dt;
+  const k = clamp(sw.t / sw.dur, 0, 1);
+  const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // ease in and out
+  b.x = lerp(sw.x0, sw.x1, e);
+  b.y = lerp(sw.y0, sw.y1, e);
+  b.z = Math.sin(k * Math.PI) * 70;
+  b.a = Math.atan2(sw.y1 - sw.y0, sw.x1 - sw.x0);
+  if (k >= 1) {
+    b.swing = null; b.z = 0;
+    // land clear of anything solid
+    collideWorld(b, dt);
+    addFx({ kind: 'spark', x: b.x, y: b.y, life: .5 });
+    G.cam.shake = Math.min(10, G.cam.shake + 4);
+  }
+}
+
+/* ---------- digging ---------- */
+function updateDig(dt) {
+  const b = G.bear;
+  b.digT -= dt;
+  if (b.digT % .3 < dt) Sound.noise(.12, .18, 700, 0, 200);
+  if (b.digT > 0) return;
+  const p = b.digAt;
+  b.digAt = null;
+  G.ents.push(makeEnt('pit', p.x, p.y, { uses: 2, open: 0 }));
+  Sound.build();
+  addFx({ kind: 'spark', x: p.x, y: p.y, life: .7 });
+  UI.toast('Dug a pit and covered it with leaves.', 'good');
+  G.story.flags.built_pit = (G.story.flags.built_pit || 0) + 1;
 }
 
 function useStockpile() {
@@ -1226,17 +1740,18 @@ function updateGather(dt) {
   if (b.gatherT > 0) return;
   const e = b.gatherTarget;
   if (b.gatherKind === 'fish') {
-    if (chance(.72)) { G.res.fish++; Sound.pick(); UI.toast('Caught a fish!', 'good'); G.story.flags.fished = true; }
+    if (chance(clamp(.72 * D().yield, .4, .95))) { G.res.fish++; Sound.pick(); UI.toast('Caught a fish!', 'good'); G.story.flags.fished = true; }
     else UI.toast('It wriggled away. Try again.', 'info');
     b.gatherTarget = null;
     if (IN.acting) doAct(true);
     return;
   }
   const h = DEF[e.type].harvest;
-  G.res[h.res] += h.amount;
+  const got = Math.max(1, Math.round(h.amount * D().yield));
+  G.res[h.res] += got;
   e.charges--;
   Sound.pick();
-  addFx({ kind: 'pickup', x: e.x, y: e.y - 10, life: .8, text: '+' + h.amount + ' ' + h.res });
+  addFx({ kind: 'pickup', x: e.x, y: e.y - 10, life: .8, text: '+' + got + ' ' + h.res });
   if (h.res === 'wood') G.story.flags.gotWood = true;
   if (h.res === 'stone') G.story.flags.gotStone = true;
   if (h.res === 'berry') G.story.flags.gotBerry = true;
@@ -1255,18 +1770,26 @@ function ghostPos() {
   return { x: b.x + Math.cos(b.a) * 96, y: b.y + Math.sin(b.a) * 96 };
 }
 function ghostOk() {
-  const key = G.build.sel;
+  const key = G.carry ? G.carry.type : G.build.sel;
   if (!key) return false;
-  const p = ghostPos(), r = DEF[key].r;
+  const p = ghostPos(), d = DEF[key], r = d.r;
   if (p.x < 60 || p.y < 60 || p.x > WORLD.w - 60 || p.y > WORLD.h - 60) return false;
-  if (p.y < G.water.y1 + 20) return false;
+
+  if (key === 'bridge') {
+    const w = waterAt(p.x, p.y);         // it just has to be over the water
+    if (!w) return false;
+    if (Math.min(w.x1 - w.x0, w.y1 - w.y0) > 420) return false;   // too wide to span
+  } else if (waterAt(p.x, p.y) && !onBridge(p.x, p.y)) return false;
+
   for (const e of G.ents) {
     if (e.dead) continue;
     const t = e.type;
-    if (t === 'cub' || t === 'fox' || DEF[t].foe) continue;
-    if (dist(p.x, p.y, e.x, e.y) < r + e.r - 4) return false;
+    if (t === 'cub' || t === 'fox' || DEF[t].ally || DEF[t].foe) continue;
+    if (t === 'pit' || t === 'bridge') continue;              // flat things share ground
+    const c = nearestOn(e, p.x, p.y);
+    if (dist(p.x, p.y, c.x, c.y) < r + e.r - 4) return false;
   }
-  return canAfford(BUILDS[key].cost);
+  return G.carry ? true : canAfford(BUILDS[key].cost);
 }
 function toggleBuild() {
   if (!G.started || G.paused || Dlg.open) return;
@@ -1275,12 +1798,45 @@ function toggleBuild() {
   UI.renderSheet();
 }
 function placeBuild() {
-  const key = G.build.sel;
+  const key = G.carry ? G.carry.type : G.build.sel;
   if (!key || !ghostOk()) { Sound.bad(); UI.toast('No room there — back up a little.', 'bad'); return; }
-  spend(BUILDS[key].cost);
   const p = ghostPos();
+
+  if (G.carry) {                       // setting down something you lifted
+    const c = G.carry;
+    const e = makeEnt(c.type, p.x, p.y, { a: G.bear.a, stones: c.stones });
+    e.hp = c.hp; e.maxhp = c.maxhp;
+    G.ents.push(e);
+    G.carry = null; G.build.open = false;
+    Sound.build(); addFx({ kind: 'spark', x: p.x, y: p.y, life: .6 });
+    UI.toast('Set it down.', 'good');
+    UI.renderSheet();
+    return;
+  }
+  if (key === 'bridge') {              // square it up on the river it crosses
+    const w = waterAt(p.x, p.y);
+    spend(BUILDS[key].cost);
+    const vert = (w.x1 - w.x0) < (w.y1 - w.y0);
+    const e = vert
+      ? makeEnt('bridge', (w.x0 + w.x1) / 2, p.y, { a: 0, len: (w.x1 - w.x0) / 2 + 34 })
+      : makeEnt('bridge', p.x, (w.y0 + w.y1) / 2, { a: Math.PI / 2, len: (w.y1 - w.y0) / 2 + 34 });
+    G.ents.push(e);
+    Sound.build(); addFx({ kind: 'spark', x: e.x, y: e.y, life: .8 });
+    UI.toast('Laid a bridge across the water.', 'good');
+    G.story.flags.built_bridge = (G.story.flags.built_bridge || 0) + 1;
+    G.build.sel = null; G.build.open = false; UI.renderSheet();
+    return;
+  }
+  if (BUILDS[key].dig) {               // a pit takes time and a lot of paw
+    spend(BUILDS[key].cost);
+    G.bear.digT = BUILDS[key].dig; G.bear.digMax = BUILDS[key].dig;
+    G.bear.digAt = p;
+    G.build.sel = null; G.build.open = false; UI.renderSheet();
+    return;
+  }
+  spend(BUILDS[key].cost);
   const extra = key === 'fire' ? { fuel: 26, frame: 0 } : key === 'cairn' ? { stones: 6, fill: 0 } : {};
-  const e = makeEnt(key, p.x, p.y, extra);
+  const e = makeEnt(key, p.x, p.y, Object.assign({ a: G.bear.a }, extra));
   G.ents.push(e);
   Sound.build();
   addFx({ kind: 'spark', x: p.x, y: p.y, life: .8 });
@@ -1321,10 +1877,35 @@ function nearestCub() {
 }
 function foeTarget(e) {
   const b = G.bear;
-  if (e.type === 'squirrel') {
+  if (e.type === 'squirrel' || e.type === 'albatross') {
     if (e.carrying) return null;
     if (G.stockBerries > 0) return G.stock;
     return b;
+  }
+  if (e.type === 'turtle') {
+    // a snapping turtle guards its patch of bank and nothing else
+    const home = e.guard || { x: e.x, y: e.y };
+    if (dist(b.x, b.y, home.x, home.y) < 190) return b;
+    return null;
+  }
+  if (e.type === 'gator') {
+    // it only lunges at whatever comes near the water
+    const near = [b].concat(G.cubs.filter(c => !c.safe));
+    let best = null, bd = 260;
+    for (const t of near) { const d = dist(e.x, e.y, t.x, t.y); if (d < bd && waterDist(t.x, t.y) < 110) { bd = d; best = t; } }
+    return best;
+  }
+  if (e.type === 'wildcat') {
+    let best = null, bd = 1e9;
+    for (const c of G.cubs) { if (c.safe) continue; const d = dist(e.x, e.y, c.x, c.y); if (d < bd) { bd = d; best = c; } }
+    if (dist(e.x, e.y, b.x, b.y) < 150) return b;
+    if (best && bd < 520) return best;
+    return G.stockBerries > 0 ? G.stock : b;
+  }
+  if (e.type === 'ostrich') return G.stockBerries > 0 ? G.stock : b;
+  if (e.type === 'vulture') {
+    for (const c of G.cubs) if (!c.safe) return c;
+    return G.stockBerries > 0 ? G.stock : b;
   }
   if (e.type === 'wolf') {
     let best = null, bd = 1e9;
@@ -1337,10 +1918,31 @@ function foeTarget(e) {
 }
 
 function updateFoe(e, dt) {
-  const d = DEF[e.type];
+  const d = DEF[e.type], DF = D();
   e.fear = Math.max(0, (e.fear || 0) - dt * .1);
   e.hurt = Math.max(0, (e.hurt || 0) - dt);
   e.cool = Math.max(0, (e.cool || 0) - dt);
+  e.stuckIn = Math.max(0, (e.stuckIn || 0) - dt);
+  if (e.stuckIn > 0) {                       // in a pit, scrabbling
+    e.bob += dt * 12;
+    if (chance(dt * 3)) addFx({ kind: 'spark', x: e.x, y: e.y, life: .3 });
+    return;
+  }
+
+  // a carved totem is unbearable to a big bird
+  if (d.fearTotem) {
+    for (const t of G.ents) {
+      if (t.dead || t.type !== 'totem') continue;
+      const dd = dist(e.x, e.y, t.x, t.y);
+      if (dd < 300) addFear(e, dt * 1.15 * (1.2 - dd / 300));
+    }
+  }
+  // Rustle can pull a pack off your cubs for a few seconds
+  if (G.lure && G.lure.t > 0 && !d.fly) {
+    const dd = dist(e.x, e.y, G.lure.x, G.lure.y);
+    if (dd < 620) e.lured = 3;
+  }
+  e.lured = Math.max(0, (e.lured || 0) - dt);
 
   // fire is frightening — the bigger the blaze, the wider the ring
   let repx = 0, repy = 0;
@@ -1357,7 +1959,8 @@ function updateFoe(e, dt) {
     }
   }
 
-  let speed = d.speed * (e.speedBoost || 1);
+  let speed = d.speed * (e.speedBoost || 1) * DF.speed;
+  if (e.type === 'ostrich') speed *= 1 + .35 * Math.max(0, Math.sin(G.t * .9 + e.id));   // it runs in bursts
 
   if (e.flee) {
     // run for the treeline and out of the level
@@ -1372,8 +1975,13 @@ function updateFoe(e, dt) {
     return;
   }
 
-  const tgt = foeTarget(e);
-  if (!tgt) { addFear(e, 2); return; }
+  let tgt = foeTarget(e);
+  e.hostile = !!tgt;                    // a river dweller with nothing to chase is scenery
+  if (e.lured > 0 && G.lure) tgt = { x: G.lure.x, y: G.lure.y, r: 10, type: 'lure' };
+  if (!tgt) {
+    if (e.type === 'turtle' || e.type === 'gator') { idleWater(e, dt, speed); return; }
+    addFear(e, 2); return;
+  }
 
   const ta = Math.atan2(tgt.y - e.y, tgt.x - e.x);
   let mx = Math.cos(ta) + repx, my = Math.sin(ta) + repy;
@@ -1385,18 +1993,43 @@ function updateFoe(e, dt) {
     const nx = mx * c - my * s, ny = mx * s + my * c;
     mx = nx; my = ny;
   }
+  if (d.aquatic) {                      // it will not chase far from water
+    const wp = nearestWaterPoint(e.x, e.y);
+    if (wp && dist(e.x, e.y, wp.x, wp.y) > 70) {
+      mx += (wp.x - e.x) * .02; my += (wp.y - e.y) * .02;
+    }
+  }
   const m = Math.hypot(mx, my) || 1;
   const px = e.x, py = e.y;
   e.x += mx / m * speed * dt; e.y += my / m * speed * dt;
+  if (d.fly) {                          // circle high, then stoop
+    const dd = dist(e.x, e.y, tgt.x, tgt.y);
+    const want = dd < 220 ? 14 : 120;
+    e.z += clamp(want - e.z, -180 * dt, 90 * dt);
+  }
   e.a = Math.atan2(my, mx);
   e.bob += dt * (8 + speed * .04);
 
+  // a covered pit is a surprise for anything that walks
+  if (!d.fly && !e.flee) {
+    for (const pit of G.ents) {
+      if (pit.dead || pit.type !== 'pit' || pit.uses <= 0) continue;
+      if (dist(e.x, e.y, pit.x, pit.y) > pit.r) continue;
+      pit.uses--; pit.open = 2.5;
+      e.stuckIn = 3.6; e.hp -= 10; addFear(e, .45);
+      e.x = pit.x; e.y = pit.y;
+      Sound.hit(); UI.toast('Something fell in the pit!', 'good');
+      if (pit.uses <= 0) pit.collapse = 1.6;
+      return;
+    }
+  }
+
   // walls: whatever they bump into, they chew on
   const bumped = collideWorld(e, dt);
-  if (bumped && (bumped.type === 'fence' || bumped.type === 'cairn')) {
+  if (bumped && (bumped.type === 'fence' || bumped.type === 'hedge' || bumped.type === 'cairn' || bumped.type === 'totem' || bumped.type === 'bridge')) {
     if (e.cool <= 0) {
       e.cool = d.rate;
-      bumped.hp -= d.dmg * 1.4;
+      bumped.hp -= d.dmg * DF.dmg * 1.4;
       Sound.chop();
       addFx({ kind: 'spark', x: bumped.x, y: bumped.y - 10, life: .4 });
       if (bumped.hp <= 0) { bumped.dead = true; UI.toast('A ' + bumped.type + ' was torn down!', 'bad'); }
@@ -1409,15 +2042,21 @@ function updateFoe(e, dt) {
   const dd = dist(e.x, e.y, tgt.x, tgt.y) - (tgt.r || 0);
   if (dd < d.hitR && e.cool <= 0) {
     e.cool = d.rate;
-    if (tgt === G.bear) { hurtBear(d.dmg); }
+    if (tgt === G.bear) { hurtBear(Math.round(d.dmg * DF.dmg)); }
     else if (tgt === G.stock) {
       if (G.stockBerries > 0) {
-        G.stockBerries--; e.carrying = true; e.flee = true;
-        Sound.squeak(); UI.toast('A squirrel grabbed a mouthful of berries!', 'bad');
+        const take = e.type === 'ostrich' ? 3 : 1;
+        G.stockBerries = Math.max(0, G.stockBerries - take);
+        if (e.type === 'ostrich') { addFear(e, .1); e.cool = d.rate * 1.6; }
+        else { e.carrying = true; e.flee = true; }
+        Sound.squeak();
+        UI.toast(({ squirrel: 'A squirrel grabbed a mouthful of berries!',
+                    albatross: 'The albatross made off with a fish!',
+                    ostrich: 'The ostrich is swallowing your pile whole!' })[e.type] || 'Something raided the pile!', 'bad');
         addFx({ kind: 'scare', x: e.x, y: e.y - 16, life: .8 });
       }
     } else if (tgt.type === 'cub') {
-      tgt.hp -= d.dmg; tgt.scared = 3; tgt.goHome = 12;
+      tgt.hp -= d.dmg * DF.dmg; tgt.scared = 3; tgt.goHome = 12;
       Sound.bad(); G.cam.shake = Math.min(14, G.cam.shake + 5);
       addFx({ kind: 'spark', x: tgt.x, y: tgt.y - 8, life: .4 });
       if (tgt.hp <= 0) {
@@ -1425,9 +2064,23 @@ function updateFoe(e, dt) {
         UI.toast('A cub was hurt and hid in the den!', 'bad');
       }
     } else if (tgt === G.den) {
-      G.den.hp -= d.dmg; G.cam.shake = Math.min(10, G.cam.shake + 3);
+      G.den.hp -= d.dmg * DF.dmg; G.cam.shake = Math.min(10, G.cam.shake + 3);
     }
   }
+}
+
+// A gator or turtle with nothing to chase drifts along its own stretch.
+function idleWater(e, dt, speed) {
+  e.driftT = (e.driftT || 0) - dt;
+  if (e.driftT <= 0) { e.driftT = rnd(4, 2); e.driftA = rnd(TAU); }
+  const home = e.guard || { x: e.x, y: e.y };
+  let mx = Math.cos(e.driftA), my = Math.sin(e.driftA);
+  const wp = nearestWaterPoint(e.x, e.y);
+  if (wp && dist(e.x, e.y, wp.x, wp.y) > 40) { mx = (wp.x - e.x) * .02; my = (wp.y - e.y) * .02; }
+  else if (dist(e.x, e.y, home.x, home.y) > 220) { mx = (home.x - e.x) * .02; my = (home.y - e.y) * .02; }
+  const m = Math.hypot(mx, my) || 1;
+  e.x += mx / m * speed * .35 * dt; e.y += my / m * speed * .35 * dt;
+  e.a = Math.atan2(my, mx); e.bob += dt * 3;
 }
 
 function fireRadius(f) { return 140 + Math.min(f.fuel, 40) * 3.4; }
@@ -1460,12 +2113,15 @@ function updateProps(dt) {
   for (const e of G.ents) {
     if (e.dead) continue;
     if (e.type === 'fire') {
-      e.fuel = Math.max(0, e.fuel - dt * (0.55 + (G.time.k > .5 ? 0 : .1)));
+      e.fuel = Math.max(0, e.fuel - dt * (0.55 + (G.time.k > .5 ? 0 : .1)) * D().burn);
       e.frame = (e.frame + dt * 9) % 3;
       if (e.fuel > 0 && chance(dt * 2.2)) addFx({ kind: 'ember', x: e.x + rnd(14, -14), y: e.y - 10, life: 1.1 });
       if (e.fuel > 0 && chance(dt * .6)) Sound.fire();
       if (e.fuel <= 0 && !e.warned) { e.warned = true; UI.toast('A campfire has burned out. Feed it wood!', 'bad'); }
       if (e.fuel > 0) e.warned = false;
+    } else if (e.type === 'pit') {
+      e.open = Math.max(0, (e.open || 0) - dt);
+      if (e.collapse) { e.collapse -= dt; if (e.collapse <= 0) { e.dead = true; UI.toast('The pit caved in.', 'info'); } }
     } else if (e.type === 'cairn') {
       e.fill = (e.fill || 0) + dt;
       if (e.fill > 7 && e.stones < 10) { e.fill = 0; e.stones++; }
@@ -1480,6 +2136,7 @@ function updateProps(dt) {
 /* ---------- spawning waves ---------- */
 function spawnWave(type, n, dirDeg, spreadDeg, radius) {
   const base = dirDeg * Math.PI / 180, spread = (spreadDeg || 40) * Math.PI / 180;
+  n = Math.max(1, Math.round(n * D().count));
   for (let i = 0; i < n; i++) {
     const a = base + rnd(spread, -spread);
     const rad = (radius || 880) + rnd(90);
@@ -1489,7 +2146,9 @@ function spawnWave(type, n, dirDeg, spreadDeg, radius) {
     G.ents.push(e);
   }
   if (type === 'wolf') Sound.howl();
-  if (type === 'lion') Sound.growl();
+  if (type === 'lion' || type === 'wildcat') Sound.growl();
+  if (DEF[type].fly) { Sound.env('sawtooth', 700, 300, .5, .1); Sound.noise(.5, .1, 1400, .1, 500); }
+  if (type === 'ostrich') Sound.env('square', 300, 120, .35, .13);
 }
 function foesLeft() { return foes().filter(e => !e.flee).length; }
 
@@ -1660,17 +2319,34 @@ function drawTop() {
   ctx.drawImage(GFX.clearing, G.den.x - 430, G.den.y - 430, 860, 860);
 
   // the stream along the north edge
-  if (y0 < G.water.y1 + 40) {
-    const g = ctx.createLinearGradient(0, G.water.y0 - 20, 0, G.water.y1 + 20);
-    g.addColorStop(0, '#2c5a6b'); g.addColorStop(.5, '#3d87a0'); g.addColorStop(1, '#2c5a6b');
-    ctx.fillStyle = g; ctx.fillRect(x0, G.water.y0, x1 - x0, G.water.y1 - G.water.y0);
-    ctx.strokeStyle = 'rgba(200,235,245,.35)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 12; i++) {
-      const wy = G.water.y0 + 18 + (i * 11) % (G.water.y1 - G.water.y0 - 26);
-      const wx = x0 + ((i * 173 + G.t * 26) % (x1 - x0));
-      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 14, wy - 4, wx + 28, wy); ctx.stroke();
+  for (const w of G.water) {
+    if (w.x1 < x0 || w.x0 > x1 || w.y1 < y0 || w.y0 > y1) continue;
+    const vert = (w.x1 - w.x0) < (w.y1 - w.y0);
+    const g = vert
+      ? ctx.createLinearGradient(w.x0, 0, w.x1, 0)
+      : ctx.createLinearGradient(0, w.y0, 0, w.y1);
+    if (w.shallow) { g.addColorStop(0, '#3f7f8c'); g.addColorStop(.5, '#69b3c2'); g.addColorStop(1, '#3f7f8c'); }
+    else { g.addColorStop(0, '#26505f'); g.addColorStop(.5, '#3d87a0'); g.addColorStop(1, '#26505f'); }
+    ctx.fillStyle = g;
+    ctx.fillRect(Math.max(w.x0, x0 - 40), Math.max(w.y0, y0 - 40),
+      Math.min(w.x1, x1 + 40) - Math.max(w.x0, x0 - 40), Math.min(w.y1, y1 + 40) - Math.max(w.y0, y0 - 40));
+    // current lines, drifting the way the water runs
+    ctx.strokeStyle = 'rgba(200,235,245,.32)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 14; i++) {
+      if (vert) {
+        const wx = w.x0 + 14 + (i * 17) % Math.max(20, w.x1 - w.x0 - 24);
+        const wy = w.y0 + ((i * 173 + G.t * 34) % Math.max(40, w.y1 - w.y0));
+        if (wy < y0 - 20 || wy > y1 + 20) continue;
+        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx - 4, wy + 14, wx, wy + 28); ctx.stroke();
+      } else {
+        const wy = w.y0 + 16 + (i * 11) % Math.max(20, w.y1 - w.y0 - 26);
+        const wx = w.x0 + ((i * 173 + G.t * 30) % Math.max(40, w.x1 - w.x0));
+        if (wx < x0 - 20 || wx > x1 + 20) continue;
+        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 14, wy - 4, wx + 28, wy); ctx.stroke();
+      }
     }
   }
+
 
   // firelight pools
   ctx.globalCompositeOperation = 'lighter';
@@ -1719,6 +2395,7 @@ function drawTop() {
   drawEdgeMarkers(sc);
   drawFoeMarkers(sc);
   drawCompassTop();
+  drawWorkRing();
   drawVignette();
 }
 
@@ -1741,18 +2418,23 @@ function drawEntTop(e) {
   let spName = name;
   if (e.type === 'fire') spName = e.fuel > 0 ? 'fire_top' + Math.floor(e.frame) : 'firecold_top';
   if (e.type === 'bush') spName = e.charges > 0 ? 'bushb_top' : 'bush_top';
+  if (e.type === 'pit') spName = (e.open > 0 || e.uses <= 0) ? 'pitopen_top' : 'pit_top';
   const sp = SPR[spName];
   if (!sp) return;
 
-  const bobA = (e.type === 'squirrel' || e.type === 'wolf' || e.type === 'lion' || e.type === 'cub' || e.type === 'fox' || isBear);
+  const bobA = (d.foe || d.ally || e.type === 'cub' || e.type === 'fox' || isBear);
   const bob = bobA ? Math.sin((isBear ? G.bear.walk : e.bob || 0)) * 1.6 : 0;
-  shadowUnder(e.x, e.y + (d.r || 12) * .35, (sp.w * .42), (sp.h * .26), e.type === 'tree' || e.type === 'pine' ? .22 : .3);
+  const z = e.z || 0;
+  const flat = d.flat;
+  shadowUnder(e.x, e.y + (d.r || 12) * .35, (sp.w * .42) * (1 - z / 500), (sp.h * .26) * (1 - z / 500),
+    flat ? 0 : e.type === 'tree' || e.type === 'pine' ? .22 : .3 * (1 - z / 340));
 
   ctx.save();
-  ctx.translate(e.x, e.y + bob);
-  if (d.foe || e.type === 'cub' || e.type === 'fox' || isBear) ctx.rotate((e.a || 0));
+  ctx.translate(e.x, e.y + bob - z * .45);
+  if (d.foe || d.ally || e.type === 'cub' || e.type === 'fox' || isBear || e.len) ctx.rotate((e.a || 0));
   if (e.hurt > 0 || (isBear && G.bear.hurtT > 0.35)) ctx.filter = 'brightness(2.2) saturate(.4)';
-  ctx.drawImage(sp.c, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+  const dw = e.len ? e.len * 2 + 12 : sp.w;
+  ctx.drawImage(sp.c, -dw / 2, -sp.h / 2, dw, sp.h);
   ctx.filter = 'none';
   ctx.restore();
 
@@ -1802,6 +2484,7 @@ function fpSetup() {
   FP.fov = (VW / VH < 0.85 ? 92 : 76) * Math.PI / 180;
   FP.focal = (VW / 2) / Math.tan(FP.fov / 2);
   FP.horizon = VH * 0.46 + G.cam.pitch;
+  FP.camH = 44 + (G.bear.z || 0);
   const b = G.bear;
   FP.x = b.x; FP.y = b.y;
   FP.cos = Math.cos(b.a); FP.sin = Math.sin(b.a);
@@ -1856,17 +2539,28 @@ function drawFP() {
   ctx.lineTo(VW, hz + 2); ctx.closePath(); ctx.fill();
 
   // --- the stream, drawn as a strip of the ground plane ---
-  if (Math.abs(G.bear.y - G.water.y1) < FP.far) {
-    for (let x = -1500; x < 1500; x += 120) {
-      const p1 = fpProject(G.bear.x + x, G.water.y0), p2 = fpProject(G.bear.x + x + 130, G.water.y0);
-      const p3 = fpProject(G.bear.x + x + 130, G.water.y1), p4 = fpProject(G.bear.x + x, G.water.y1);
-      if (!p1 || !p2 || !p3 || !p4) continue;
-      if (Math.min(p1.f, p2.f, p3.f, p4.f) > FP.far) continue;
-      ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy); ctx.closePath();
-      ctx.fillStyle = G.time.k > .5 ? '#1d3b4a' : '#3d87a0'; ctx.fill();
-      ctx.strokeStyle = 'rgba(200,235,245,.18)'; ctx.lineWidth = 1; ctx.stroke();
+  for (const w of G.water) {
+    if (dist(G.bear.x, G.bear.y, clamp(G.bear.x, w.x0, w.x1), clamp(G.bear.y, w.y0, w.y1)) > FP.far) continue;
+    const vert = (w.x1 - w.x0) < (w.y1 - w.y0);
+    const lo = vert ? Math.max(w.y0, G.bear.y - 1500) : Math.max(w.x0, G.bear.x - 1500);
+    const hi = vert ? Math.min(w.y1, G.bear.y + 1500) : Math.min(w.x1, G.bear.x + 1500);
+    const fill = w.shallow ? (G.time.k > .5 ? '#28505c' : '#69b3c2') : (G.time.k > .5 ? '#1d3b4a' : '#3d87a0');
+    for (let t = lo; t < hi; t += 120) {
+      const t2 = Math.min(t + 130, hi);
+      const c = vert
+        ? [[w.x0, t], [w.x0, t2], [w.x1, t2], [w.x1, t]]
+        : [[t, w.y0], [t2, w.y0], [t2, w.y1], [t, w.y1]];
+      const ps = c.map(q => fpProject(q[0], q[1]));
+      if (ps.some(q => !q)) continue;
+      if (Math.min(...ps.map(q => q.f)) > FP.far) continue;
+      ctx.beginPath(); ctx.moveTo(ps[0].sx, ps[0].sy);
+      for (let i = 1; i < 4; i++) ctx.lineTo(ps[i].sx, ps[i].sy);
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = 'rgba(200,235,245,.16)'; ctx.lineWidth = 1; ctx.stroke();
     }
   }
+
 
   // --- grass tufts on a fixed world grid, so the ground moves with you ---
   const cell = 62 / QUALITY.detail, reach = 620 * QUALITY.detail;
@@ -1878,7 +2572,7 @@ function drawFP() {
       const h1 = hashRnd(gx * 12.9898 + gy * 78.233), h2 = hashRnd(gx * 39.34 + gy * 11.13);
       if (h1 > .62) continue;
       const wx = (gx + h1) * cell, wy = (gy + h2) * cell;
-      if (wy < G.water.y1 + 20) continue;
+      if (waterDist(wx, wy) < 24) continue;
       const p = fpProject(wx, wy);
       if (!p || p.f > 560 * QUALITY.detail || p.sx < -120 || p.sx > VW + 120) continue;
       const s = h2 > .5 ? fern : tuft;
@@ -1896,7 +2590,7 @@ function drawFP() {
       const p = fpProject((gx + h1) * lc, (gy + h2) * lc);
       if (!p || p.f > lr || p.sx < -30 || p.sx > VW + 30) continue;
       ctx.globalAlpha = clamp(1 - p.f / lr, .1, .7);
-      ell(ctx, p.sx, p.sy, 5 * p.k, 2.4 * p.k, h2 > .5 ? '#6b8f43' : '#7a6034', h1 * 3);
+      ell(ctx, p.sx, p.sy, 3.4 * p.k, 1.7 * p.k, h2 > .5 ? '#6b8f43' : '#7a6034', h1 * 3);
     }
   }
   ctx.globalAlpha = 1;
@@ -1947,11 +2641,12 @@ function drawFP() {
   }
   ctx.globalCompositeOperation = 'source-over';
 
-  ctx.globalAlpha = .42; ctx.fillStyle = hazeFor(G.time.k, hz);
-  ctx.fillRect(0, hz - VH * .11, VW, VH * .38); ctx.globalAlpha = 1;
+  ctx.globalAlpha = .26; ctx.fillStyle = hazeFor(G.time.k, hz);
+  ctx.fillRect(0, hz - VH * .11, VW, VH * .34); ctx.globalAlpha = 1;
 
   drawCompassFP();
   drawFoeMarkers(1);
+  drawWorkRing();
   drawPaws();
   drawFPMarkers();
   drawVignette();
@@ -1962,15 +2657,17 @@ function drawEntFP(e, p) {
   let spName = d.side;
   if (e.type === 'fire') spName = e.fuel > 0 ? 'fire_side' + Math.floor(e.frame) : 'firecold_side';
   if (e.type === 'bush') spName = e.charges > 0 ? 'bushb_side' : 'bush_side';
+  if (e.type === 'pit') spName = (e.open > 0 || e.uses <= 0) ? 'pitopen_side' : 'pit_side';
   const sp = SPR[spName]; if (!sp) return;
 
-  const hgt = d.h * p.k, wid = sp.w / sp.h * hgt;
-  const bob = (d.foe || e.type === 'cub' || e.type === 'fox') ? Math.abs(Math.sin(e.bob || 0)) * hgt * .04 : 0;
+  const hgt = d.h * p.k, wid = (e.len ? (e.len * 2 + 12) / d.h : sp.w / sp.h) * hgt;
+  const bob = (d.foe || d.ally || e.type === 'cub' || e.type === 'fox') ? Math.abs(Math.sin(e.bob || 0)) * hgt * .04 : 0;
+  const zoff = (e.z || 0) * p.k;
 
   // shadow on the ground, sized by the footprint on the map
-  const shR = (d.r || 14) * p.k * 1.15;
-  ctx.globalAlpha = clamp(.30 - p.f / 4000, .12, .30);
-  ell(ctx, p.sx, p.sy, shR, shR * .34, 'rgba(8,14,8,1)');
+  const shR = (e.len ? e.len : d.r || 14) * p.k * 1.15;
+  ctx.globalAlpha = clamp(.30 - p.f / 4000, .12, .30) * (1 - (e.z || 0) / 340);
+  if (!d.flat) ell(ctx, p.sx, p.sy, shR, shR * .34, 'rgba(8,14,8,1)');
   ctx.globalAlpha = 1;
 
   // creatures face you or show a flank depending on which way they are heading
@@ -1981,26 +2678,30 @@ function drawEntFP(e, p) {
   }
   ctx.save();
   if (e.hurt > 0) ctx.filter = 'brightness(2.2) saturate(.5)';
-  if (flip) { ctx.translate(p.sx, 0); ctx.scale(-1, 1); ctx.drawImage(sp.c, -wid / 2, p.sy - hgt - bob, wid, hgt); }
-  else ctx.drawImage(sp.c, p.sx - wid / 2, p.sy - hgt - bob, wid, hgt);
+  const top = p.sy - hgt - bob - zoff;
+  if (flip) { ctx.translate(p.sx, 0); ctx.scale(-1, 1); ctx.drawImage(sp.c, -wid / 2, top, wid, hgt); }
+  else ctx.drawImage(sp.c, p.sx - wid / 2, top, wid, hgt);
   ctx.restore();
   ctx.filter = 'none';
 
   // labels float above things that matter
-  const top = p.sy - hgt - bob - 6;
+  const labelTop = p.sy - hgt - bob - zoff - 6;
   const fs = clamp(15 * p.k * 1.6, 9, 20);
   ctx.textAlign = 'center'; ctx.font = `bold ${fs}px ui-rounded, system-ui, sans-serif`;
-  if (d.foe && !e.flee && e.hp < e.maxhp) hpBar(p.sx, top - 8, clamp(46 * p.k * 1.4, 22, 60), e.hp / e.maxhp);
-  if (d.foe && e.flee) { ctx.fillStyle = '#9fdcff'; ctx.fillText('💨', p.sx, top - 12); }
-  else if (d.foe && e.fear > .45) { ctx.fillStyle = '#f2c14e'; ctx.fillText('❗', p.sx, top - 12); }
-  if (e.type === 'fox' && p.f < 320) { ctx.fillStyle = '#f4ecdd'; ctx.fillText('💬 Rustle', p.sx, top - 10); }
-  if (e.type === 'stock') { ctx.fillStyle = '#f4ecdd'; ctx.fillText('🫐 ' + G.stockBerries, p.sx, top - 8); }
-  if (e.type === 'fire') { ctx.fillStyle = e.fuel > 0 ? '#ffd08a' : '#9aa3a8'; ctx.fillText(e.fuel > 0 ? '🔥 ' + Math.ceil(e.fuel) : 'cold', p.sx, top - 8); }
-  if (e.type === 'cairn' && e.stones > 0) { ctx.fillStyle = '#cdd5db'; ctx.fillText('🪨 ' + e.stones, p.sx, top - 8); }
-  if (e.type === 'den' && G.den.hp < G.den.maxhp) hpBar(p.sx, top - 8, 70, G.den.hp / G.den.maxhp);
-  if (e.type === 'fence' && e.hp < e.maxhp) hpBar(p.sx, top - 6, clamp(50 * p.k, 20, 60), e.hp / e.maxhp);
-  if (e.type === 'cub' && !e.safe) { ctx.fillStyle = '#ffd08a'; ctx.fillText('cub', p.sx, top - 8); }
-  if (DEF[e.type].harvest && e.charges > 0 && p.f < 150) { ctx.fillStyle = '#8fd06a'; ctx.fillText('•', p.sx, top - 6); }
+  if (d.foe && !e.flee && e.hp < e.maxhp) hpBar(p.sx, labelTop - 8, clamp(46 * p.k * 1.4, 22, 60), e.hp / e.maxhp);
+  if (d.foe && e.flee) { ctx.fillStyle = '#9fdcff'; ctx.fillText('💨', p.sx, labelTop - 12); }
+  else if (d.foe && e.fear > .45) { ctx.fillStyle = '#f2c14e'; ctx.fillText('❗', p.sx, labelTop - 12); }
+  if (e.type === 'fox' && p.f < 320) { ctx.fillStyle = '#f4ecdd'; ctx.fillText('💬 Rustle', p.sx, labelTop - 10); }
+  if (d.ally && p.f < 340) { ctx.fillStyle = '#9fdcff'; ctx.fillText('💬 ' + (e.who || e.type), p.sx, labelTop - 10); }
+  if (e.type === 'vine' && p.f < 260) { ctx.fillStyle = '#8fd06a'; ctx.fillText('swing', p.sx, labelTop - 8); }
+  if (e.type === 'stock') { ctx.fillStyle = '#f4ecdd'; ctx.fillText('🫐 ' + G.stockBerries, p.sx, labelTop - 8); }
+  if (e.type === 'fire') { ctx.fillStyle = e.fuel > 0 ? '#ffd08a' : '#9aa3a8'; ctx.fillText(e.fuel > 0 ? '🔥 ' + Math.ceil(e.fuel) : 'cold', p.sx, labelTop - 8); }
+  if (e.type === 'cairn' && e.stones > 0) { ctx.fillStyle = '#cdd5db'; ctx.fillText('🪨 ' + e.stones, p.sx, labelTop - 8); }
+  if (e.type === 'den' && G.den.hp < G.den.maxhp) hpBar(p.sx, labelTop - 8, 70, G.den.hp / G.den.maxhp);
+  if ((e.type === 'fence' || e.type === 'hedge' || e.type === 'totem' || e.type === 'bridge') && e.hp < e.maxhp)
+    hpBar(p.sx, labelTop - 6, clamp(50 * p.k, 20, 60), e.hp / e.maxhp);
+  if (e.type === 'cub' && !e.safe) { ctx.fillStyle = '#ffd08a'; ctx.fillText('cub', p.sx, labelTop - 8); }
+  if (DEF[e.type].harvest && e.charges > 0 && p.f < 150) { ctx.fillStyle = '#8fd06a'; ctx.fillText('•', p.sx, labelTop - 6); }
 }
 
 // Cardinal points painted along the horizon.
@@ -2149,7 +2850,7 @@ function drawFPMarkers() {
   if (Math.abs(rel) < FP.fov / 2) {
     const p = fpProject(m.x, m.y);
     const sx = VW / 2 + Math.tan(rel) * FP.focal;
-    const sy = p ? Math.min(p.sy - 90 * p.k, FP.horizon - 6) : FP.horizon - 20;
+    const sy = p ? clamp(p.sy - Math.min(90 * p.k, 130), VH * .18, FP.horizon - 6) : FP.horizon - 20;
     ctx.fillStyle = '#f2c14e'; ctx.textAlign = 'center';
     ctx.font = 'bold 15px ui-rounded, system-ui, sans-serif';
     ctx.fillText('▾', sx, sy + Math.sin(G.t * 4) * 3);
@@ -2168,7 +2869,7 @@ function drawFPMarkers() {
 function drawFoeMarkers(sc) {
   const b = G.bear, pad = 46, marks = [];
   for (const e of foes()) {
-    if (e.flee) continue;
+    if (e.flee || e.hostile === false) continue;
     let sx, sy;
     if (G.view === 'fp') {
       const rel = angDelta(b.a, Math.atan2(e.y - b.y, e.x - b.x));
@@ -2187,6 +2888,11 @@ function drawFoeMarkers(sc) {
     else marks.push({ sx, sy, type: e.type, n: 1 });
   }
   if (!marks.length) return;
+  marks.sort((a, b) => a.sy - b.sy);
+  for (let i = 1; i < marks.length; i++) {
+    const prev = marks[i - 1], m = marks[i];
+    if (Math.abs(m.sx - prev.sx) < 90 && m.sy - prev.sy < 36) m.sy = prev.sy + 36;
+  }
   ctx.save();
   ctx.globalAlpha = .6 + .35 * Math.abs(Math.sin(G.t * 5));
   ctx.textAlign = 'center';
@@ -2198,6 +2904,26 @@ function drawFoeMarkers(sc) {
     ctx.fillStyle = 'rgba(255,196,186,.95)';
     ctx.fillText(m.type + (m.n > 1 ? ' \u00d7' + m.n : ''), m.sx, m.sy + 15);
   }
+  ctx.restore();
+}
+
+// Whatever takes time gets a ring, so you know to keep holding.
+function drawWorkRing() {
+  const b = G.bear;
+  let k = 0, label = '';
+  if (b.gatherTarget && b.gatherMax) { k = 1 - b.gatherT / b.gatherMax; label = b.gatherKind === 'fish' ? 'fishing' : 'gathering'; }
+  else if (b.digT > 0 && b.digMax) { k = 1 - b.digT / b.digMax; label = 'digging'; }
+  else return;
+  const cx = VW / 2, cy = G.view === 'fp' ? VH * .62 : VH / 2 - 54, r = 22;
+  ctx.save();
+  ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(0,0,0,.45)';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = '#8fd06a';
+  ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + clamp(k, 0, 1) * TAU); ctx.stroke();
+  ctx.fillStyle = 'rgba(244,236,221,.9)'; ctx.textAlign = 'center';
+  ctx.font = 'bold 11px ui-rounded, system-ui, sans-serif';
+  ctx.fillText(label, cx, cy + r + 15);
   ctx.restore();
 }
 
@@ -2247,8 +2973,12 @@ const UI = {
 
     // the ACT button renames itself to whatever is in reach
     const t = actionTarget(!!b.gatherTarget);
-    const lbl = !t ? 'ACT' :
+    const lbl = !t ? (G.carry ? 'CARRY' : 'ACT') :
       t.kind === 'talk' ? 'TALK' :
+      t.kind === 'hire' ? 'HIRE' :
+      t.kind === 'swing' ? 'SWING' :
+      t.kind === 'lift' ? 'LIFT' :
+      t.kind === 'feedturtle' ? 'FEED' :
       t.kind === 'gather' ? (DEF[t.e.type].harvest.res === 'wood' ? 'CHOP' : DEF[t.e.type].harvest.res === 'stone' ? 'BREAK' : 'PICK') :
       t.kind === 'fish' ? 'FISH' :
       t.kind.startsWith('feed') ? 'FEED' :
@@ -2261,17 +2991,58 @@ const UI = {
     $('qHint').textContent = G.quest.hint || '';
   },
 
+  renderPickers() {
+    const lp = $('levelPick'); lp.innerHTML = '';
+    const chosen = Save.data.level || 1;
+    for (const n of Object.keys(LEVELS).map(Number).sort()) {
+      const lv = LEVELS[n];
+      const b = document.createElement('button');
+      b.className = 'pick' + (chosen === n ? ' on' : '');
+      b.innerHTML = `<b>Level ${n} — ${lv.name}</b><span>${lv.blurb}</span>`;
+      b.addEventListener('click', () => { Save.data.level = n; Save.save(); UI.renderPickers(); });
+      lp.appendChild(b);
+    }
+    const dp = $('diffPick'); dp.innerHTML = '';
+    const dk = Save.data.diff || 'normal';
+    for (const key in DIFFS) {
+      const d = DIFFS[key];
+      const b = document.createElement('button');
+      b.className = 'pick' + (dk === key ? ' on' : '');
+      b.innerHTML = `<b>${d.name}</b><span>${d.blurb}</span>`;
+      b.addEventListener('click', () => { Save.data.diff = key; Save.save(); UI.renderPickers(); });
+      dp.appendChild(b);
+    }
+  },
+
   renderSheet() {
     const sheet = $('sheet');
     sheet.classList.toggle('hidden', !G.build.open);
     if (!G.build.open) return;
     const box = $('sheetCards');
     box.innerHTML = '';
+
+    if (G.carry) {                          // holding something you lifted
+      const bd = BUILDS[G.carry.type] || { name: G.carry.type, icon: '📦' };
+      const el = document.createElement('div');
+      el.className = 'card sel';
+      el.innerHTML = `<div class="cname">${bd.icon} ${bd.name}</div><div class="ccost">in your paws</div>` +
+        `<div class="cdesc">Walk to where you want it and tap Put down — or salvage it for most of the materials back.</div>`;
+      box.appendChild(el);
+      $('sheetHint').textContent = 'Carrying a ' + bd.name + '.';
+      $('btnPlace').textContent = 'Put down';
+      $('btnPlace').disabled = false;
+      $('btnSalvage').classList.remove('hidden');
+      return;
+    }
+    $('btnPlace').textContent = 'Place here';
+    $('btnSalvage').classList.add('hidden');
+
     for (const key in BUILDS) {
+      if (!buildAvailable(key)) continue;
       const bd = BUILDS[key], can = canAfford(bd.cost);
       const el = document.createElement('div');
       el.className = 'card' + (G.build.sel === key ? ' sel' : '') + (can ? '' : ' cant');
-      const cost = Object.entries(bd.cost).map(([k, v]) => ({ wood: '🪵', stone: '🪨', berry: '🫐', fish: '🐟' }[k] + v)).join('  ');
+      const cost = Object.entries(bd.cost).map(([k, v]) => ({ wood: '🪵', stone: '🪨', berry: '🫐', fish: '🐟' }[k] + v)).join('  ') || 'just time and paws';
       el.innerHTML = `<div class="cname">${bd.icon} ${bd.name}</div><div class="ccost">${cost}</div><div class="cdesc">${bd.desc}</div>`;
       el.addEventListener('click', () => {
         if (!can) { UI.toast('Not enough materials for that yet.', 'bad'); return; }
@@ -2281,7 +3052,7 @@ const UI = {
       box.appendChild(el);
     }
     $('sheetHint').textContent = G.build.sel
-      ? 'Walk to aim the outline, then tap Place.'
+      ? (BUILDS[G.build.sel].dig ? 'Aim the outline, tap Place, then keep still while you dig.' : 'Walk to aim the outline, then tap Place.')
       : 'Pick something to build.';
     $('btnPlace').disabled = !G.build.sel;
   },
@@ -2329,7 +3100,8 @@ const Dlg = {
     this.node = n;
     if (n.do) n.do();
     const who = n.who || 'narr';
-    const names = { fox: 'Rustle the Fox', bear: 'Bramble', narr: 'The Deepwood', cub: 'Cub', lion: 'Mountain Lion' };
+    const names = { fox: 'Rustle the Fox', bear: 'Bramble', narr: 'The Deepwood', cub: 'Cub', lion: 'Mountain Lion',
+      crow: 'Sooty the Crow', beaver: 'Maple the Beaver', badger: 'Bristle the Badger' };
     $('dlgName').firstChild.nodeValue = names[who] + ' ';
     $('dlgTrust').classList.toggle('hidden', who !== 'fox');
     if (who === 'fox') $('trustFill').style.width = clamp(G.fox.honesty, 0, 100) + '%';
@@ -2404,7 +3176,8 @@ function drawPortrait(who) {
   const g = x.createLinearGradient(0, 0, 0, c.height);
   g.addColorStop(0, '#2b3a22'); g.addColorStop(1, '#16200f');
   x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
-  const sp = SPR[{ fox: 'fox_side', bear: 'bear_side', cub: 'cub_side', lion: 'lion_side', narr: 'pine_side' }[who] || 'pine_side'];
+  const sp = SPR[{ fox: 'fox_side', bear: 'bear_side', cub: 'cub_side', lion: 'lion_side', narr: 'pine_side',
+    crow: 'crow_side', beaver: 'beaver_side', badger: 'badger_side', wildcat: 'wildcat_side' }[who] || 'pine_side'];
   if (!sp) return;
   // zoom in on the head end of the side sprite
   const zoom = who === 'narr' ? 1 : 2.35;
@@ -2453,6 +3226,67 @@ const Story = {
     }
   },
 
+  // Neighbours work for food. Every one of them tells the truth — that is
+  // the point of them, next to Rustle.
+  talkToAlly(e) {
+    if (e.service === 'scout' && this.pendingCrow) { const f = this.pendingCrow; this.pendingCrow = null; f(); return; }
+    const offers = {
+      bridge: {
+        cost: { fish: 3 }, label: 'Pay 3 fish',
+        lines: [{ who: 'beaver', text: 'Maple. I lay bridges. Three fish and you will have a crossing at the narrows before you have finished chewing.' }],
+        yes: [{ who: 'beaver', text: 'Done and done. Mind the rail, it is more of a suggestion.' }],
+        no: [{ who: 'beaver', text: 'Three fish. Not two, not a promise of three. The pool under the falls is thick with them.' }],
+        act: () => {
+          const sp = G.bridgeSpot || { x: 1255, y: 830, a: 0 };
+          const w = waterAt(sp.x, sp.y);
+          const len = w ? (Math.min(w.x1 - w.x0, w.y1 - w.y0)) / 2 + 34 : DEF.bridge.len;
+          G.ents.push(makeEnt('bridge', sp.x, sp.y, { a: sp.a, len }));
+          G.hired++; G.story.flags.hiredBridge = true;
+          Sound.build(); UI.toast('Maple lays a bridge across the narrows.', 'good');
+        }
+      },
+      scout: {
+        cost: { berry: 4 }, label: 'Pay 4 berries',
+        lines: [{ who: 'crow', text: 'Four berries, one look. I will tell you exactly what is out there, including if it is nothing.' }],
+        yes: [], no: [{ who: 'crow', text: 'Four berries. I do not do credit — that is how birds lose feathers.' }],
+        act: () => {
+          G.hired++;
+          const dir = G.nextWave;
+          if (dir) {
+            G.story.flags.scouted = true;
+            UI.toast('Sooty: “They will come out of the ' + dir.toUpperCase() + '. I watched them gather.”', 'good');
+          } else UI.toast('Sooty: “Nothing moving. Enjoy it — briefly.”', 'good');
+        }
+      },
+      dig: {
+        cost: { berry: 5 }, label: 'Pay 5 berries',
+        lines: [{ who: 'badger', text: 'Bristle. I dig. Five berries buys you two pits, deeper than anything you would scrape out with those paws.' }],
+        yes: [{ who: 'badger', text: 'Leaves on top. Do not walk that way yourself for a bit.' }],
+        no: [{ who: 'badger', text: 'Five berries. Digging is honest work and honest work eats.' }],
+        act: () => {
+          const dx = G.den.x, dy = G.den.y;
+          for (let i = 0; i < 2; i++) {
+            G.ents.push(makeEnt('pit', dx + 190 + i * 60, dy - 210 + i * 150, { uses: 3, open: 0 }));
+          }
+          G.hired++; G.story.flags.hiredDig = (G.story.flags.hiredDig || 0) + 2;
+          Sound.build(); UI.toast('Bristle digs two pits on the east approach.', 'good');
+        }
+      }
+    };
+    const o = offers[e.service];
+    if (!o) { Dlg.play([{ who: 'narr', text: 'They nod at you and go back to their business.' }]); return; }
+    const can = canAfford(o.cost);
+    Dlg.play(o.lines.concat([{
+      who: 'bear', text: 'Well?',
+      choices: [
+        { t: o.label + (can ? '' : ' — you have not got it'),
+          effect: () => { if (can) { spend(o.cost); o.act(); } },
+          reply: can ? o.yes : o.no },
+        { t: 'Not just now.', reply: [{ who: 'narr', text: 'They shrug, in their own fashion.' }] }
+      ]
+    }]));
+  },
+
   // Talking to the fox outside a scripted beat.
   talkToFox() {
     if (this.pendingFox) { const f = this.pendingFox; this.pendingFox = null; f(); return; }
@@ -2473,7 +3307,10 @@ const Story = {
     Dlg.play([pick(lines)]);
   },
 
-  steps: [
+  get steps() { return (LEVELS[G.level] || LEVELS[1]).steps; }
+};
+
+const LEVEL1_STEPS = [
     /* ---------------- 0. the morning ---------------- */
     {
       start() {
@@ -2687,8 +3524,256 @@ const Story = {
     {
       start() { G.time.target = 0; Story.setQuest('Dawn.', ''); setTimeout(() => endLevel(), 1400); }
     }
-  ]
+];
+
+/* ==================================================================
+   11b. THE LEVELS
+   ================================================================== */
+const LEVELS = {
+  1: {
+    n: 1,
+    name: 'Trouble at the Berry Pile',
+    blurb: 'A clearing, two cubs, and a fox who has not yet decided to be honest.',
+    get steps() { return LEVEL1_STEPS; },
+    build(G) {
+      const cx = 1000, cy = 1180;
+      G.water = [{ x0: -200, y0: 250, x1: WORLD.w + 200, y1: 400 }];
+      placeFamily(cx, cy, { x: cx - 250, y: cy - 190 });
+      scatterWoods(cx, cy, { trees: 190, clear: 330, spread: 620, inner: 7, logs: 14, rocks: 20, bushes: 22 });
+      for (let i = 0; i < 7; i++) G.ents.push(makeEnt('bush', cx - 430 + rnd(160), cy - 120 + rnd(200)));
+      for (let i = 0; i < 7; i++) G.ents.push(makeEnt('rock', 300 + rnd(1400), 480 + rnd(90)));
+      clearBanks(70);
+    }
+  }
 };
+
+LEVELS[2] = {
+  n: 2,
+  name: 'The River and the Wings',
+  blurb: 'A gorge, a waterfall, neighbours who work for food, and things that come from above.',
+  get steps() { return LEVEL2_STEPS; },
+  build(G) {
+    const cx = 720, cy = 1240;
+    // --- the water ---------------------------------------------------
+    G.water = [
+      { x0: -200, y0: 300, x1: 1180, y1: 430 },                    // the upper river
+      { x0: 1080, y0: 400, x1: 1470, y1: 600 },                    // the plunge pool
+      { x0: 1180, y0: 560, x1: 1330, y1: 1150 },                   // the gorge, north half
+      { x0: 1180, y0: 1150, x1: 1330, y1: 1290, shallow: true },   // the ford
+      { x0: 1180, y0: 1290, x1: 1330, y1: WORLD.h + 200 }          // the gorge, south half
+    ];
+    G.ents.push(makeEnt('fall', 1255, 430, { a: 0, len: 95 }));
+    G.bridgeSpot = { x: 1255, y: 830, a: 0 };
+
+    placeFamily(cx, cy, { x: cx - 210, y: cy - 210 });
+    scatterWoods(cx, cy, { trees: 120, clear: 300, spread: 560, inner: 6, logs: 12, rocks: 12, bushes: 10 });
+
+    // --- the far bank: where the good food is -------------------------
+    const E = G.ents;
+    for (let i = 0; i < 60; i++) {
+      const x = 1420 + rnd(520), y = 500 + rnd(1300);
+      E.push(makeEnt(chance(.5) ? 'pine' : 'tree', x, y));
+    }
+    for (let i = 0; i < 16; i++) E.push(makeEnt('bush', 1420 + rnd(430), 900 + rnd(700)));
+    for (let i = 0; i < 14; i++) E.push(makeEnt('rock', 1460 + rnd(430), 620 + rnd(900)));
+    for (let i = 0; i < 8; i++) E.push(makeEnt('log', 1440 + rnd(420), 760 + rnd(900), { a: rnd(TAU) }));
+
+    // --- vines over the gorge, for a bear in a hurry -------------------
+    [[1120, 960], [1120, 1560], [1390, 1120]].forEach(([x, y]) => {
+      E.push(makeEnt('tree', x + (x < 1250 ? -60 : 60), y - 40));
+      E.push(makeEnt('vine', x, y));
+    });
+
+    // --- the neighbours ------------------------------------------------
+    G.allies.beaver = makeEnt('beaver', 1080, 640, { who: 'Maple', home: { x: 1080, y: 640 }, service: 'bridge' });
+    G.allies.crow = makeEnt('crow', cx + 240, cy - 330, { who: 'Sooty', home: { x: cx + 240, y: cy - 330 }, service: 'scout' });
+    G.allies.badger = makeEnt('badger', cx - 300, cy + 220, { who: 'Bristle', home: { x: cx - 300, y: cy + 220 }, service: 'dig' });
+    E.push(G.allies.beaver, G.allies.crow, G.allies.badger);
+
+    // --- who already lives in the river --------------------------------
+    E.push(makeEnt('gator', 1255, 700, { guard: { x: 1255, y: 760 }, fear: 0 }));
+    E.push(makeEnt('turtle', 1255, 1215, { guard: { x: 1255, y: 1215 }, fear: 0 }));
+
+    clearBanks(64);
+  }
+};
+
+const LEVEL2_STEPS = [
+  /* ---------------- 0. arriving at the gorge ---------------- */
+  {
+    start() {
+      Story.setQuest('Look around the new valley.', 'Same paws, wilder country. Tap VIEW to look through Bramble’s eyes.');
+      Dlg.play([
+        { who: 'narr', text: 'A hard week of walking, and here is the river country: a gorge, a waterfall, and berries on the wrong side of the water.' },
+        { who: 'bear', text: 'Cubs first. Den here, above the flood line. Then a way across.' },
+        { who: 'narr', text: 'You are not the first to claim this bank. Watch the sky, and watch the water.' },
+        { who: 'narr', text: 'A crow is waiting to speak to you. Walk to the ▾ marker and press TALK.' }
+      ], () => Story.next());
+    }
+  },
+
+  /* ---------------- 1. Sooty the crow ---------------- */
+  {
+    start() {
+      Story.setQuest('Talk to Sooty the crow.', 'Neighbours here work for food. Sooty works for berries.', G.allies.crow);
+      Story.pendingAlly = 'crow';
+      Story.pendingCrow = () => {
+        Dlg.play([
+          { who: 'crow', text: 'Bear. New bear. I watch this valley from the top of that snag, and I sell what I see.' },
+          { who: 'crow', text: 'Four berries a look. I am not {cunning} about it — I say what is there, or I say nothing. That is the whole business.' },
+          {
+            who: 'bear', text: 'And the fox says the same thing for free.',
+            choices: [
+              { t: 'Rustle tries. He is learning.', effect: () => honesty(3, 'You spoke well of him.'),
+                reply: [{ who: 'crow', text: 'Learning. Hm. Well. A creature can change, I suppose. Rare, but I have seen it.' }] },
+              { t: 'The fox is not always right.',
+                reply: [{ who: 'crow', text: 'No. He is not. I am. That is the difference in the price.' }] }
+            ]
+          },
+          { who: 'crow', text: 'Here is one on the house, {vigilant} bear: wildcats on the east ridge, and something with wings behind them.' },
+          { who: 'crow', text: 'Everything you need is across that gorge. Bridge it, swing it, or wade the ford — but the ford has a tenant.' }
+        ], () => { G.story.flags.metCrow = true; Story.next(); });
+      };
+    },
+    check() { return G.story.flags.metCrow; }
+  },
+
+  /* ---------------- 2. across the water ---------------- */
+  {
+    start() {
+      Story.setQuest('Get across the gorge to the far bank.', 'Build a Log Bridge (6 wood) facing the far side, swing on a vine, or wade the shallow ford.', { x: 1255, y: 900 });
+      G.story.flags.crossed = false;
+    },
+    check() { return G.bear.x > 1360; },
+    done() {
+      G.story.flags.crossed = true;
+      UI.toast('The far bank. Berries, rocks and rather a lot of tracks.', 'good');
+      Sound.good();
+      Story.next();
+    }
+  },
+
+  /* ---------------- 3. stock the larder ---------------- */
+  {
+    start() {
+      G.delivered = 0;
+      Story.setQuest('Bring 12 food home to the pile.', 'PICK berries across the river, FISH the pool under the waterfall, then STORE at the pile.', G.stock);
+    },
+    check() { return (G.delivered || 0) >= 12; },
+    done() {
+      Dlg.play([
+        { who: 'crow', text: 'Good. Now spend some of it. Maple the beaver lays a bridge for three fish, and Bristle digs pits for five berries.' },
+        { who: 'crow', text: 'A pit is a hole with leaves on it. Anything that walks falls in. Anything that flies laughs at it.' },
+        { who: 'narr', text: 'Something yowls on the east ridge, and is answered twice.' }
+      ], () => Story.next());
+    }
+  },
+
+  /* ---------------- 4. the wildcat pack ---------------- */
+  {
+    start() {
+      G.nextWave = 'east';
+      Story.setQuest('Turn back the wildcats.', 'They split up and go for the cubs. Fences, hedges and pits all work on them.', G.den);
+      spawnWave('wildcat', 4, 0, 40, 780);
+      UI.toast('Wildcats! They are coming in from the east.', 'bad');
+    },
+    check(t) { return t.t > 2 && foesLeft() === 0; },
+    done() {
+      Dlg.play([
+        { who: 'bear', text: 'They will be back with friends.' },
+        { who: 'crow', text: 'They will. And a hedge is a fence that means it — seven wood, twice the width. LIFT anything you have built and carry it somewhere better.' }
+      ], () => Story.next());
+    }
+  },
+
+  /* ---------------- 5. dig in ---------------- */
+  {
+    defences() { return (G.story.flags.built_pit || 0) + (G.story.flags.built_hedge || 0) + (G.story.flags.hiredDig || 0); },
+    start() {
+      this.base = this.defences();
+      Story.setQuest('Set two traps or walls between the ridge and your den.', 'BUILD a Dug Pit (free, but slow) or a Long Hedge — or pay Bristle five berries to dig for you.', G.den);
+    },
+    check() { return this.defences() - this.base >= 2; },
+    done() { UI.toast('The east approach is uglier than it was.', 'good'); Story.next(); }
+  },
+
+  /* ---------------- 6. the ostriches ---------------- */
+  {
+    start() {
+      Story.setQuest('Two ostriches are raiding the pile!', 'They are fast, they swallow three mouthfuls at a time, and a roar barely dents them. Pits and hedges do.', G.stock);
+      spawnWave('ostrich', 2, 90, 30, 760);
+      UI.toast('Ostriches — flightless, enormous, and extremely rude.', 'bad');
+    },
+    check(t) { return t.t > 2 && foesLeft() === 0; },
+    done() {
+      Dlg.play([
+        { who: 'crow', text: 'Ha! Big legs, small manners. Now the part I was paid to warn you about.' },
+        { who: 'crow', text: 'Wings. A fence is nothing to a bird. Carve a totem — five wood, three stone — and put your bear face on a post. They hate it.' }
+      ], () => Story.next());
+    }
+  },
+
+  /* ---------------- 7. the albatross ---------------- */
+  {
+    start() {
+      Story.setQuest('Drive off the albatross.', 'It comes for the fish. Sling it, or stand a Carved Totem near the pile.', G.stock);
+      spawnWave('albatross', 1, 270, 20, 700);
+    },
+    check(t) { return t.t > 2 && foesLeft() === 0; },
+    done() { UI.toast('It wheels away over the falls, complaining.', 'good'); Story.next(); }
+  },
+
+  /* ---------------- 8. vultures at dusk ---------------- */
+  {
+    start() {
+      G.time.target = .6;
+      Story.setQuest('Vultures at dusk — keep them off the cubs.', 'Fences and pits mean nothing to them. Totems, stones and a fast paw do.', G.den);
+      setTimeout(() => { if (G.started) { spawnWave('vulture', 3, 315, 30, 820); UI.toast('Three shapes come down out of the red sky.', 'bad'); } }, 2400);
+    },
+    check(t) { return t.t > 6 && foesLeft() === 0; },
+    done() { Story.next(); }
+  },
+
+  /* ---------------- 9. the fox makes good ---------------- */
+  {
+    start() {
+      G.time.target = 1;
+      const trusted = G.fox.honesty >= 55;
+      Story.setQuest('The last of them, in the dark.', trusted ? 'Rustle is drawing half the pack away. Hold the rest.' : 'Rustle is trying. Hold everything.', G.den);
+      Dlg.play(trusted ? [
+        { who: 'fox', text: 'Bramble. Listen. I cannot fight — we both know what I am — but I can be loud and fast and extremely annoying.' },
+        { who: 'fox', text: 'Give me the north side. I will take half of them into the rocks and lose them there. That is a promise, and I have started keeping those.' },
+        { who: 'bear', text: 'Go on then, Rustle.' }
+      ] : [
+        { who: 'fox', text: 'I said I would scout the ridge and I did not. I am telling you now, before it costs you, instead of after.' },
+        { who: 'fox', text: 'I will try to pull some of them off you. I do not know if it will work. That is the {honest} answer.' }
+      ], () => {
+        spawnWave('wildcat', 3, 0, 50, 760);
+        spawnWave('vulture', 2, 300, 30, 800);
+        if (trusted) {
+          G.lure = { x: G.den.x - 40, y: G.den.y - 520, t: 16 };
+          honesty(4, 'He kept his word.');
+          UI.toast('Rustle is yelling insults in the rocks to the north. Half the pack has gone after him.', 'good');
+        } else {
+          G.lure = { x: G.den.x - 40, y: G.den.y - 420, t: 6 };
+          UI.toast('Rustle is doing his best, and his best is short.', 'info');
+        }
+      });
+    },
+    check(t) { return t.t > 8 && foesLeft() === 0; },
+    done() {
+      Dlg.play([
+        { who: 'fox', text: 'Did you see me? I was magnificent. I was also terrified. Both true — I checked.' },
+        { who: 'narr', text: 'The gorge goes quiet except for the falls. Grey light, then gold.' }
+      ], () => Story.next());
+    }
+  },
+
+  /* ---------------- 10. dawn on the gorge ---------------- */
+  {
+    start() { G.time.target = 0; Story.setQuest('Dawn.', ''); setTimeout(() => endLevel(), 1400); }
+  }
+];
 
 function nearestOfType(type) {
   let best = null, bd = 1e9;
@@ -2722,9 +3807,11 @@ function update(dt) {
     if (DEF[e.type].foe) updateFoe(e, dt);
     else if (e.type === 'cub') updateCub(e, dt);
     else if (e.type === 'fox') updateFox(e, dt);
+    else if (DEF[e.type].ally) updateAlly(e, dt);
   }
   updateProps(dt);
   updateShots(dt);
+  if (G.lure) { G.lure.t -= dt; if (G.lure.t <= 0) G.lure = null; }
 
   for (const f of G.fx) f.t += dt;
   G.fx = G.fx.filter(f => f.t < f.life);
@@ -2757,6 +3844,21 @@ function updateFox(f, dt) {
     f.a = Math.atan2(b.y - f.y, b.x - f.x);                        // face the bear
   }
   collideWorld(f, dt);
+}
+
+// A neighbour keeps to their own stretch of river and turns to face you.
+function updateAlly(a, dt) {
+  const b = G.bear, home = a.home || { x: a.x, y: a.y };
+  a.wanderT = (a.wanderT || 0) - dt;
+  if (a.wanderT <= 0) { a.wanderT = rnd(5, 2.5); a.tx = home.x + rnd(90, -90); a.ty = home.y + rnd(90, -90); }
+  const near = dist(a.x, a.y, b.x, b.y);
+  if (near < 170) { a.a = Math.atan2(b.y - a.y, b.x - a.x); }
+  else if (dist(a.x, a.y, a.tx || a.x, a.ty || a.y) > 16) {
+    const ang = Math.atan2((a.ty || a.y) - a.y, (a.tx || a.x) - a.x);
+    a.x += Math.cos(ang) * 44 * dt; a.y += Math.sin(ang) * 44 * dt;
+    a.a = ang; a.bob += dt * 7;
+    collideWorld(a, dt);
+  }
 }
 
 function render() {
@@ -2794,10 +3896,10 @@ function autoQuality(ms) {
   q.acc = 0; q.n = 0;
   if (q.cool) return;
   if (avg > 27 && q.detail > 0.45) {          // under ~37fps: thin the detail
-    q.detail = 0.55; q.dpr = 1.5; q.cool = 180; resize();
+    q.detail = 0.7; q.dpr = 1.5; q.cool = 180; resize();
   } else if (avg > 27 && q.dpr > 1.1) {       // still slow: drop the backing store
     q.dpr = 1; q.cool = 180; resize();
-  } else if (avg < 18.5 && q.detail < 1) {    // keeping up with vsync: restore
+  } else if (avg < 18.5 && q.detail < 1) {   // keeping up with vsync: restore
     q.detail = 1; q.dpr = 2; q.cool = 300; resize();
   }
 }
@@ -2810,19 +3912,24 @@ function endLevel() {
   const grade = G.stockBerries >= 24 && G.cubsHurt === 0 ? 'A den that will hold all winter.'
     : G.stockBerries >= 16 ? 'Lean, but you will make it.'
     : 'A thin larder. Winter will be long.';
-  Save.data.level1Done = true;
+  Save.data.done = Object.assign({}, Save.data.done, { [G.level]: true });
   Save.data.bestBerries = Math.max(Save.data.bestBerries || 0, G.stockBerries);
   Save.save();
-  $('endTitle').textContent = 'Dawn over the Deepwood';
-  $('endText').textContent = grade + ' Level 1 complete.';
-  $('endStats').innerHTML = [
+  $('endTitle').textContent = G.level === 1 ? 'Dawn over the Deepwood' : 'Dawn over the gorge';
+  $('endText').textContent = grade + ' Level ' + G.level + ' — ' + G.levelDef.name + ' — complete on ' + D().name + '.';
+  const rows = [
     ['🫐 Food in the stockpile', G.stockBerries],
     ['🐻 Cubs unharmed', cubsOk + ' of 2'],
     ['💨 Raiders chased off', G.chased],
     ['🫐 Mouthfuls stolen', G.stolen],
     ['🦊 Rustle’s honesty', Math.round(G.fox.honesty) + '%'],
     ['📖 Words in your Word Bank', words]
-  ].map(r => `<span class="tag">${r[0]}: <b>${r[1]}</b></span>`).join('');
+  ];
+  if (G.level === 2) rows.splice(4, 0, ['🤝 Neighbours hired', G.hired]);
+  $('endStats').innerHTML = rows.map(r => `<span class="tag">${r[0]}: <b>${r[1]}</b></span>`).join('');
+  const next = LEVELS[G.level + 1];
+  $('btnEndAgain').textContent = next ? 'On to Level ' + (G.level + 1) : 'Play this level again';
+  $('btnEndAgain').dataset.next = next ? G.level + 1 : G.level;
   $('endScreen').classList.remove('hidden');
   Sound.good();
 }
@@ -2830,17 +3937,30 @@ function endLevel() {
 /* ==================================================================
    13. BOOT
    ================================================================== */
-function startLevel() {
+function startLevel(level) {
   Sound.init(); Sound.resume();
-  newGame();
+  const n = level || Save.data.level || 1;
+  Save.data.level = n; Save.save();
+  newGame(n);
   resize();
   $('titleScreen').classList.add('hidden');
   $('endScreen').classList.add('hidden');
   $('hud').classList.remove('hidden');
   $('btnView').firstChild.nodeValue = G.view === 'top' ? '👁' : '🗺';
+  document.querySelector('#questbox .qlabel').textContent = 'Level ' + n + ' — ' + G.levelDef.name;
   G.started = true;
   UI.renderSheet();
   Story.begin();
+}
+function backToTitle() {
+  UI.toggleMenu(false);
+  if (G) { G.started = false; G.paused = false; }
+  $('hud').classList.add('hidden');
+  $('sheet').classList.add('hidden');
+  $('dlg').classList.add('hidden');
+  $('endScreen').classList.add('hidden');
+  UI.renderPickers();
+  $('titleScreen').classList.remove('hidden');
 }
 
 (function boot() {
@@ -2848,7 +3968,10 @@ function startLevel() {
   resize();
   requestAnimationFrame(frame);
 
-  $('btnStart').addEventListener('click', startLevel);
+  $('btnStart').addEventListener('click', () => startLevel(Save.data.level || 1));
+  $('btnTitle').addEventListener('click', backToTitle);
+  $('btnSalvage').addEventListener('click', salvageCarried);
+  UI.renderPickers();
   $('btnHow').addEventListener('click', () => $('howScreen').classList.remove('hidden'));
   $('btnHow2').addEventListener('click', () => $('howScreen').classList.remove('hidden'));
   $('btnHowClose').addEventListener('click', () => $('howScreen').classList.add('hidden'));
@@ -2864,18 +3987,14 @@ function startLevel() {
     $('btnSound').textContent = 'Sound: ' + (Sound.on ? 'on' : 'off');
     if (Sound.on) Sound.good();
   });
-  $('btnRestart').addEventListener('click', () => { UI.toggleMenu(false); startLevel(); });
-  $('btnEndAgain').addEventListener('click', () => { $('endScreen').classList.add('hidden'); startLevel(); });
+  $('btnRestart').addEventListener('click', () => { UI.toggleMenu(false); startLevel(G.level); });
+  $('btnEndAgain').addEventListener('click', e => {
+    $('endScreen').classList.add('hidden');
+    startLevel(+(e.currentTarget.dataset.next || 1));
+  });
   $('btnSheetClose').addEventListener('click', () => { G.build.open = false; G.build.sel = null; UI.renderSheet(); });
   $('btnPlace').addEventListener('click', placeBuild);
   $('btnNext').addEventListener('click', () => Dlg.next());
-
-  if (Save.data.level1Done) {
-    const b = $('btnContinue');
-    b.classList.remove('hidden');
-    b.textContent = 'Play again (best pile: ' + (Save.data.bestBerries || 0) + ')';
-    b.addEventListener('click', startLevel);
-  }
 
   // hide the "add to home screen" nudge when we are already installed
   if (window.navigator.standalone || matchMedia('(display-mode: standalone)').matches) $('a2hs').classList.add('hidden');
