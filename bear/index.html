@@ -195,6 +195,10 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 .pick:disabled{opacity:.45;cursor:default}
 #wordCard .wsay{opacity:.7;font-style:italic;margin-top:-2px}
 .tag{display:inline-block;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:.8em;font-weight:700;margin:0 4px 4px 0}
+#resumeBox{border:1px solid #8fd06a;background:rgba(110,168,76,.16);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+#resumeBox .rwhat{font-weight:800}
+#resumeBox .rwhen{font-size:.84em;opacity:.75;margin:2px 0 10px}
+#nosave{margin-top:12px;font-size:.84em;opacity:.8;border-left:3px solid var(--sun);padding-left:10px}
 .a2hs{margin-top:14px;font-size:.86em;opacity:.85;border-top:1px solid var(--edge);padding-top:10px}
 #fade{position:absolute;inset:0;background:#05090a;opacity:0;pointer-events:none;transition:opacity .6s ease;z-index:6}
 </style>
@@ -272,6 +276,11 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 <div id="titleScreen" class="overlay">
   <div class="sheetbox">
     <h1>Bear of the Deepwood</h1>
+    <div id="resumeBox" class="hidden">
+      <div class="rwhat" id="resumeWhat"></div>
+      <div class="rwhen" id="resumeWhen"></div>
+      <button class="btn primary" id="btnContinue">Carry on ▸</button>
+    </div>
     <p class="sub">Level 1 — Trouble at the Berry Pile</p>
     <p>You are <b>Bramble</b>, a bear with a clever mind and two hungry cubs. The woods are getting crowded, and not everyone out there is friendly. Gather what you need, build your defences, and keep the den safe until dawn.</p>
     <h2>Choose a level</h2>
@@ -282,6 +291,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
       <button class="btn primary" id="btnStart">Start</button>
       <button class="btn" id="btnHow">How to play</button>
     </div>
+    <div id="nosave" class="hidden">This browser will not let the game save here, so it cannot pick up where you left off. Everything else still works.</div>
     <div class="a2hs" id="a2hs">
       <b>Play it like an app:</b> in Safari tap <b>Share</b> → <b>Add to Home Screen</b>. It then runs full screen, even with no signal.
     </div>
@@ -318,6 +328,10 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
     <p>Deep water stops a bear. Three ways across: build a <b>Log Bridge</b> facing the water, <b>SWING</b> on a vine, or wade the <b>shallow ford</b> — which has a snapping turtle in it who will take a fish in payment.</p>
     <p>A <b>Dug Pit</b> costs nothing but time, and catches anything that walks. Nothing that flies.</p>
     <p>Your neighbours work for food, and unlike Rustle they always tell the truth: <b>Maple</b> the beaver lays a bridge for 3 fish, <b>Sooty</b> the crow tells you where the next raid is coming from for 4 berries, and <b>Bristle</b> the badger digs two pits for 5 berries.</p>
+
+    <h2>Stopping and coming back</h2>
+    <p>The game keeps your place by itself. Close it whenever you like — put the phone down, switch apps, shut the tab — and next time the first thing on the screen is <b>Carry on</b>, with the level exactly as you left it: what you built, what you were carrying, the time of day, everything.</p>
+    <p>Your <b>Word Bank</b> and how much Rustle has earned your trust are kept separately, and those last across every game you play.</p>
 
     <h2>How hard?</h2>
     <p><b>Cub Scout</b> is gentler and more generous. <b>Woodsbear</b> is the Deepwood as it is. <b>Winter Teeth</b> sends more animals, hungrier, and the fire eats wood fast. Change it any time from the pause menu → Levels &amp; difficulty.</p>
@@ -527,17 +541,143 @@ const Voice = {
    ================================================================== */
 const Save = {
   key: 'deepwood.save.v1',
+  works: true,
   data: { words: {}, foxHonesty: 25, sound: true, voice: true, view: 'top', done: {}, bestBerries: 0, level: 1, diff: 'normal' },
   load() {
     try {
+      localStorage.setItem('deepwood.probe', '1');    // private browsing, or a
+      localStorage.removeItem('deepwood.probe');      // browser blocking storage
       const raw = localStorage.getItem(this.key);
       if (raw) Object.assign(this.data, JSON.parse(raw));
-    } catch (e) { /* private browsing: play without saving */ }
+    } catch (e) { this.works = false; }
     Sound.on = this.data.sound !== false;
     Voice.on = this.data.voice !== false;
   },
   save() {
-    try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) {}
+    try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { this.works = false; }
+  }
+};
+
+/* ------------------------------------------------------------------
+   THE RUN IN PROGRESS — so closing the game is not losing it.
+   Save.data above is the things you keep forever: words, Rustle's
+   honesty, which levels are done. This is the half-finished afternoon:
+   where everything stands, right now, in the level you are playing.
+
+   A run is only written down at a moment we can walk straight back
+   into — the beat is live and unfinished, nobody is mid-sentence, and
+   no wave is sitting on a timer. Restoring never re-runs a beat's
+   start(), so nothing spawns twice and no conversation replays.
+   ------------------------------------------------------------------ */
+const Run = {
+  key: 'deepwood.run.v1',
+  ver: 1,
+  every: 4,            // seconds of play between quiet autosaves
+  next: 0,
+
+  safe() {
+    return !!G && G.started && !G.over && !Dlg.open && !Story.locked && !Story.arming;
+  },
+
+  // Entities are stored by id and the references re-linked on the way
+  // back in, so G.den and the den in G.ents stay the same object.
+  snapshot() {
+    const id = e => (e && e.id) || 0;
+    const b = G.bear;
+    return {
+      v: this.ver, level: G.level, diff: G.diffKey, when: Date.now(),
+      nextId,
+      story: { i: Story.i, t: Story.tState.t, local: Story.local },
+      g: {
+        t: G.t, view: G.view,
+        time: { k: G.time.k, target: G.time.target },
+        cam: { x: G.cam.x, y: G.cam.y, pitch: G.cam.pitch },
+        bear: Object.assign({}, b, { gatherTarget: id(b.gatherTarget), swing: null }),
+        ents: G.ents.filter(e => !e.dead),
+        res: G.res, water: G.water, carry: G.carry, lure: G.lure,
+        stockBerries: G.stockBerries, stolen: G.stolen, chased: G.chased,
+        cubsHurt: G.cubsHurt, timesDown: G.timesDown, hired: G.hired, delivered: G.delivered || 0,
+        nextWave: G.nextWave, story: G.story, fox: G.fox,
+        quest: { text: G.quest.text, hint: G.quest.hint,
+                 marker: G.quest.marker ? (G.quest.marker.id ? { id: G.quest.marker.id }
+                                                             : { x: G.quest.marker.x, y: G.quest.marker.y }) : null },
+        den: id(G.den), stock: id(G.stock), foxEnt: id(G.foxEnt),
+        cubs: G.cubs.map(id), allies: Object.keys(G.allies).reduce((o, k) => (o[k] = id(G.allies[k]), o), {})
+      }
+    };
+  },
+
+  save(force) {
+    if (!this.safe()) return false;
+    if (!force && G.t < this.next) return false;
+    this.next = G.t + this.every;
+    try { localStorage.setItem(this.key, JSON.stringify(this.snapshot())); return true; }
+    catch (e) { return false; }          // out of room, or storage blocked
+  },
+
+  read() {
+    try {
+      const s = JSON.parse(localStorage.getItem(this.key));
+      if (!s || s.v !== this.ver || !LEVELS[s.level]) return null;
+      const g = s.g;
+      if (!g || !Array.isArray(g.ents) || !g.ents.length || !g.quest || !g.bear || !g.res) return null;
+      if (!s.story || typeof s.story.i !== 'number') return null;
+      return s;
+    } catch (e) { return null; }
+  },
+
+  // What the title screen needs to offer it, without rebuilding a world.
+  peek() {
+    const s = this.read();
+    return s && { level: s.level, name: LEVELS[s.level].name, quest: (s.g.quest && s.g.quest.text) || '', when: s.when || Date.now() };
+  },
+
+  clear() { this.next = 0; try { localStorage.removeItem(this.key); } catch (e) {} },
+
+  resume() {
+    const s = this.read();
+    if (!s) return false;
+    try {
+      Save.data.diff = s.diff || Save.data.diff;
+      newGame(s.level);                          // a whole world, then the saved one over it
+      const g = s.g;
+      G.ents = g.ents;
+      const byId = new Map(G.ents.map(e => [e.id, e]));
+      nextId = Math.max(nextId, s.nextId || 0, ...G.ents.map(e => e.id)) + 1;
+      G.den = byId.get(g.den); G.stock = byId.get(g.stock); G.foxEnt = byId.get(g.foxEnt);
+      G.cubs = g.cubs.map(i => byId.get(i)).filter(Boolean);
+      G.allies = {};
+      for (const k in g.allies) { const e = byId.get(g.allies[k]); if (e) G.allies[k] = e; }
+      if (!G.den || !G.stock || !G.foxEnt || !G.cubs.length) throw new Error('saved run has lost its landmarks');
+
+      Object.assign(G.bear, g.bear);
+      G.bear.gatherTarget = byId.get(g.bear.gatherTarget) || null;
+      G.bear.swing = null; G.bear.digT = 0; G.bear.digAt = null;
+      G.t = g.t; G.view = g.view;
+      G.time.k = g.time.k; G.time.target = g.time.target;
+      G.cam.x = g.cam.x; G.cam.y = g.cam.y; G.cam.pitch = g.cam.pitch; G.cam.shake = 0;
+      G.res = g.res; G.water = g.water; G.carry = g.carry; G.lure = g.lure;
+      G.stockBerries = g.stockBerries; G.stolen = g.stolen; G.chased = g.chased;
+      G.cubsHurt = g.cubsHurt; G.timesDown = g.timesDown; G.hired = g.hired; G.delivered = g.delivered;
+      G.nextWave = g.nextWave; G.story = g.story; G.fox = g.fox;
+      G.quest.text = g.quest.text; G.quest.hint = g.quest.hint;
+      G.quest.marker = g.quest.marker ? (g.quest.marker.id ? byId.get(g.quest.marker.id) : g.quest.marker) : null;
+      G.build = { sel: null, open: false };
+      G.paused = false; G.over = false;
+
+      Story.i = s.story.i;
+      Story.locked = false; Story.arming = false;
+      Story.tState = { t: (s.story.t || 0) };
+      Story.local = s.story.local || {};
+      Story.pendingFox = null; Story.pendingCrow = null; Story.pendingAlly = null;
+      const step = Story.steps[Story.i];
+      if (step && step.rehydrate) step.rehydrate();   // re-arm a waiting conversation
+      return true;
+    } catch (e) {
+      console.error('could not resume the saved run', e);
+      this.clear();
+      return false;
+    }
   }
 };
 
@@ -3090,7 +3230,25 @@ const UI = {
     Chat.tick();
   },
 
+  // The title screen offers the half-finished afternoon before it offers
+  // a fresh start, and says which one it is.
+  renderResume() {
+    const r = Run.peek();
+    $('nosave').classList.toggle('hidden', Save.works);
+    $('resumeBox').classList.toggle('hidden', !r);
+    $('btnStart').textContent = r ? 'Start this level again' : 'Start';
+    $('btnStart').classList.toggle('primary', !r);
+    if (!r) return;
+    $('resumeWhat').textContent = 'Carry on with Level ' + r.level + ' — ' + r.name;
+    const mins = Math.round((Date.now() - r.when) / 60000);
+    const hrs = Math.round(mins / 60);
+    const ago = mins < 1 ? 'a moment ago' : mins < 60 ? mins + ' minute' + (mins === 1 ? '' : 's') + ' ago'
+      : hrs < 24 ? hrs + ' hour' + (hrs === 1 ? '' : 's') + ' ago' : 'a while ago';
+    $('resumeWhen').textContent = (r.quest || 'Where you left off').replace(/[.!]$/, '') + ' — saved ' + ago + '.';
+  },
+
   renderPickers() {
+    this.renderResume();
     const lp = $('levelPick'); lp.innerHTML = '';
     const chosen = Save.data.level || 1;
     for (const n of Object.keys(LEVELS).map(Number).sort()) {
@@ -3159,6 +3317,7 @@ const UI = {
   toggleMenu(force) {
     const m = $('menuScreen');
     const show = force !== undefined ? force : m.classList.contains('hidden');
+    if (show) Run.save(true);
     if (show && G.build.open) { G.build.open = false; G.build.sel = null; this.renderSheet(); }
     m.classList.toggle('hidden', !show);
     G.paused = show;
@@ -3430,11 +3589,23 @@ const DIRS = { north: 270, east: 0, south: 90, west: 180 };
 const OPPOSITE = { north: 'south', east: 'west', south: 'north', west: 'east' };
 
 const Story = {
-  i: -1, locked: false, tState: { t: 0 },
+  i: -1, locked: false, arming: false, tState: { t: 0 },
+  local: {},              // a beat's own scratch, saved with the run
 
   setQuest(text, hint, marker) { G.quest.text = text; G.quest.hint = hint || ''; G.quest.marker = marker || null; },
 
-  begin() { this.i = -1; this.locked = false; this.next(); },
+  begin() {
+    this.i = -1; this.locked = false; this.arming = false; this.local = {};
+    this.pendingFox = null; this.pendingCrow = null; this.pendingAlly = null;
+    this.next();
+  },
+
+  // A wave on a timer is a moment the run cannot be walked back into, so
+  // nothing is written down until it lands.
+  after(ms, fn) {
+    this.arming = true;
+    setTimeout(() => { this.arming = false; if (G && G.started) fn(); }, ms);
+  },
 
   next() {
     this.i++; this.locked = false; this.tState = { t: 0 };
@@ -3555,6 +3726,11 @@ const LEVEL1_STEPS = [
     {
       start() {
         Story.setQuest('Talk to Rustle the fox.', 'Walk to the ▾ marker, then press TALK.', G.foxEnt);
+        this.rehydrate();
+      },
+      // Coming back to a saved run must re-arm the waiting conversation
+      // without replaying the beat that set it up.
+      rehydrate() {
         Story.pendingFox = () => {
           Dlg.play([
             { who: 'fox', icons: '🦊 👀 🫐', text: 'Bramble! Old friend. I was just being {vigilant}. Guarding your berries. Mostly from myself.' },
@@ -3695,8 +3871,7 @@ const LEVEL1_STEPS = [
         G.time.target = .62;
         const deg = DIRS[G.fox.trueDir];
         Story.setQuest('Keep the wolves off the cubs.', 'Fire keeps them back. Swat, sling, and let the fences do their work.', G.den);
-        setTimeout(() => { if (G.started) { spawnWave('wolf', 3, deg, 26, 820); UI.toast('Wolves! From the ' + G.fox.trueDir.toUpperCase() + '.', 'bad'); } }, 2600);
-        this.spawned = false;
+        Story.after(2600, () => { spawnWave('wolf', 3, deg, 26, 820); UI.toast('Wolves! From the ' + G.fox.trueDir.toUpperCase() + '.', 'bad'); });
       },
       check(t) { return t.t > 6 && foesLeft() === 0; },
       done() { Story.next(); }
@@ -3737,7 +3912,7 @@ const LEVEL1_STEPS = [
         G.time.target = 1;
         Story.setQuest('Something is prowling. Build the fire up!', 'FEED wood into a campfire until the flames are high — a big blaze turns a mountain lion.', G.den);
         Sound.growl();
-        setTimeout(() => { if (G.started) { spawnWave('lion', 1, DIRS[pick(['north', 'south', 'east', 'west'])], 10, 760); UI.toast('A mountain lion is {prowling} the clearing.'.replace(/[{}]/g, ''), 'bad'); } }, 3000);
+        Story.after(3000, () => { spawnWave('lion', 1, DIRS[pick(['north', 'south', 'east', 'west'])], 10, 760); UI.toast('A mountain lion is {prowling} the clearing.'.replace(/[{}]/g, ''), 'bad'); });
       },
       check(t) { return t.t > 7 && foesLeft() === 0; },
       done() {
@@ -3750,7 +3925,7 @@ const LEVEL1_STEPS = [
 
     /* ---------------- 11. dawn ---------------- */
     {
-      start() { G.time.target = 0; Story.setQuest('Dawn.', ''); setTimeout(() => endLevel(), 1400); }
+      start() { G.time.target = 0; Story.setQuest('Dawn.', ''); Story.after(1400, () => endLevel()); }
     }
 ];
 
@@ -3844,6 +4019,9 @@ const LEVEL2_STEPS = [
   {
     start() {
       Story.setQuest('Talk to Sooty the crow.', 'Neighbours here work for food. Sooty works for berries.', G.allies.crow);
+      this.rehydrate();
+    },
+    rehydrate() {
       Story.pendingAlly = 'crow';
       Story.pendingCrow = () => {
         Dlg.play([
@@ -3920,10 +4098,10 @@ const LEVEL2_STEPS = [
   {
     defences() { return (G.story.flags.built_pit || 0) + (G.story.flags.built_hedge || 0) + (G.story.flags.hiredDig || 0); },
     start() {
-      this.base = this.defences();
+      Story.local.base = this.defences();
       Story.setQuest('Set two traps or walls between the ridge and your den.', 'BUILD a Dug Pit (free, but slow) or a Long Hedge — or pay Bristle five berries to dig for you.', G.den);
     },
-    check() { return this.defences() - this.base >= 2; },
+    check() { return this.defences() - (Story.local.base || 0) >= 2; },
     done() { UI.toast('The east approach is uglier than it was.', 'good'); Story.next(); }
   },
 
@@ -3959,7 +4137,7 @@ const LEVEL2_STEPS = [
     start() {
       G.time.target = .6;
       Story.setQuest('Vultures at dusk — keep them off the cubs.', 'Fences and pits mean nothing to them. Totems, stones and a fast paw do.', G.den);
-      setTimeout(() => { if (G.started) { spawnWave('vulture', 3, 315, 30, 820); UI.toast('Three shapes come down out of the red sky.', 'bad'); } }, 2400);
+      Story.after(2400, () => { spawnWave('vulture', 3, 315, 30, 820); UI.toast('Three shapes come down out of the red sky.', 'bad'); });
     },
     check(t) { return t.t > 6 && foesLeft() === 0; },
     done() { Story.next(); }
@@ -4002,7 +4180,7 @@ const LEVEL2_STEPS = [
 
   /* ---------------- 10. dawn on the gorge ---------------- */
   {
-    start() { G.time.target = 0; Story.setQuest('Dawn.', ''); setTimeout(() => endLevel(), 1400); }
+    start() { G.time.target = 0; Story.setQuest('Dawn.', ''); Story.after(1400, () => endLevel()); }
   }
 ];
 
@@ -4053,6 +4231,7 @@ function update(dt) {
   G.cam.y = lerp(G.cam.y, G.bear.y, k);
 
   Story.update(dt);
+  Run.save();
 }
 
 function updateFox(f, dt) {
@@ -4139,6 +4318,7 @@ function autoQuality(ms) {
 function endLevel() {
   G.over = true; G.started = true;
   Chat.clear();
+  Run.clear();                       // the level is finished; there is nothing to carry on
   const cubsOk = 2 - G.cubsHurt;
   const words = Object.keys(Save.data.words).length;
   const grade = G.stockBerries >= 24 && G.cubsHurt === 0 ? 'A den that will hold all winter.'
@@ -4171,6 +4351,7 @@ function endLevel() {
    ================================================================== */
 function startLevel(level) {
   Sound.init(); Sound.resume(); Voice.unlock(); Chat.clear();
+  Run.clear();                       // a fresh start replaces the saved run
   const n = level || Save.data.level || 1;
   Save.data.level = n; Save.save();
   newGame(n);
@@ -4184,7 +4365,25 @@ function startLevel(level) {
   UI.renderSheet();
   Story.begin();
 }
+// Everything startLevel does to put a level on screen, minus building a
+// new world — the world comes back from the saved run.
+function resumeRun() {
+  Sound.init(); Sound.resume(); Voice.unlock(); Chat.clear();
+  if (!Run.resume()) { UI.renderPickers(); UI.toast('That saved game could not be opened. Starting fresh.', 'bad'); return; }
+  Save.data.level = G.level; Save.save();
+  resize();
+  $('titleScreen').classList.add('hidden');
+  $('endScreen').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  $('btnView').firstChild.nodeValue = G.view === 'top' ? '👁' : '🗺';
+  document.querySelector('#questbox .qlabel').textContent = 'Level ' + G.level + ' — ' + G.levelDef.name;
+  G.started = true;
+  UI.renderSheet();
+  UI.toast('Picked up where you left off.', 'good');
+}
+
 function backToTitle() {
+  Run.save(true);                    // leaving to the title is not losing the run
   UI.toggleMenu(false);
   Chat.clear();
   if (G) { G.started = false; G.paused = false; }
@@ -4204,6 +4403,7 @@ function backToTitle() {
   requestAnimationFrame(frame);
 
   $('btnStart').addEventListener('click', () => startLevel(Save.data.level || 1));
+  $('btnContinue').addEventListener('click', resumeRun);
   $('btnTitle').addEventListener('click', backToTitle);
   $('btnSalvage').addEventListener('click', salvageCarried);
   UI.renderPickers();
@@ -4244,6 +4444,11 @@ function backToTitle() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
+
+  // Putting the phone down, switching apps or closing the tab all look the
+  // same from in here, and all of them have to keep the run.
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Run.save(true); });
+  addEventListener('pagehide', () => Run.save(true));
 
   // first touch anywhere unlocks audio on iOS
   const unlock = () => { Sound.init(); Sound.resume(); Voice.unlock(); removeEventListener('pointerdown', unlock); };

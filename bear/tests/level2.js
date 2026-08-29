@@ -92,17 +92,30 @@ const ok = (l, c) => log.push((c ? '  PASS  ' : '**FAIL** ') + l);
   ok('crow beat done -> cross the gorge', await step() === 2);
 
   // --- swing on a vine ---
-  const swung = await page.evaluate(async () => {
+  // You swing through the vine along the way you are facing, and doAct turns
+  // the bear to face it as she grabs on. Standing her due west of the vine and
+  // then pressing the button a frame later is not the same thing: she drifts a
+  // little in between and lands north-east instead of across the gorge. Press
+  // it in the same breath as placing her — still the button's own handler.
+  const swung = await page.evaluate(() => {
     const v = G.ents.find(e => e.type === 'vine');
     G.bear.x = v.x - 40; G.bear.y = v.y; G.bear.a = 0;
     const t = actionTarget();
-    return { kind: t && t.kind, x0: G.bear.x };
+    const kind = t && t.kind, x0 = G.bear.x;
+    const btn = document.getElementById('btnAct');
+    btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    btn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true }));
+    return { kind, x0, vine: [Math.round(v.x), Math.round(v.y)] };
   });
   ok('a vine offers SWING (got ' + swung.kind + ')', swung.kind === 'swing');
-  await act();
-  await page.waitForTimeout(1400);
+  await page.waitForTimeout(1700);
   await clearDialogue();
-  const after = await page.evaluate(() => ({ x: G.bear.x, swinging: !!G.bear.swing, z: G.bear.z }));
+  const after = await page.evaluate(() => ({
+    x: G.bear.x, y: G.bear.y, swinging: !!G.bear.swing, z: G.bear.z,
+    a: +G.bear.a.toFixed(3), kindNow: (actionTarget() || {}).kind,
+    dlg: Dlg.open, near: G.ents.filter(e => !e.dead && dist(e.x, e.y, G.bear.x, G.bear.y) < 110).map(e => e.type)
+  }));
+  if (!(after.x - swung.x0 > 250)) log.push('  NOTE  swing detail: ' + JSON.stringify({ swung, after }));
   ok('swinging carries the bear across (' + Math.round(after.x - swung.x0) + ' units)', after.x - swung.x0 > 250 && !after.swinging);
 
   // --- build a bridge and walk over it ---
@@ -144,22 +157,30 @@ const ok = (l, c) => log.push((c ? '  PASS  ' : '**FAIL** ') + l);
 
   // --- lift a fence, carry it, put it down ---
   const moved = await page.evaluate(() => {
+    // actionTarget() is tiered: a wanderer within talking distance outranks
+    // the fence we mean to lift. Send them home first so this measures
+    // lifting and not who happened to stroll past.
+    [G.foxEnt].concat(Object.values(G.allies)).forEach(e => { e.x = 120; e.y = 120; e.tx = 120; e.ty = 120; });
     G.res.wood = 30;
     G.bear.x = G.den.x + 150; G.bear.y = G.den.y - 150; G.bear.a = 0;
     G.build.open = true; G.build.sel = 'fence'; UI.renderSheet();
     for (let i = 0; i < 48 && !ghostOk(); i++) G.bear.a = i / 48 * Math.PI * 2;
     placeBuild();
     const f = G.ents.find(e => e.type === 'fence' && !e.dead);
+    if (!f) return { why: 'the fence would not go down', ghost: ghostOk(), at: [Math.round(G.bear.x), Math.round(G.bear.y)] };
     const from = { x: Math.round(f.x), y: Math.round(f.y) };
     G.bear.x = f.x - 40; G.bear.y = f.y;
     const t = actionTarget();
     if (t && t.kind === 'lift') doAct();
     const carrying = !!G.carry;
+    // when this fails it is almost always something else in reach, so say what
+    const why = carrying ? null : { got: t && t.kind, on: t && t.e && t.e.type,
+      near: G.ents.filter(e => !e.dead && dist(e.x, e.y, G.bear.x, G.bear.y) < 100).map(e => e.type + '@' + Math.round(dist(e.x, e.y, G.bear.x, G.bear.y))) };
     G.bear.x = G.den.x - 250; G.bear.y = G.den.y - 250;
     for (let i = 0; i < 48 && !ghostOk(); i++) G.bear.a = i / 48 * Math.PI * 2;
     placeBuild();
     const f2 = G.ents.find(e => e.type === 'fence' && !e.dead);
-    return { from, carrying, to: f2 && { x: Math.round(f2.x), y: Math.round(f2.y) }, stillCarrying: !!G.carry };
+    return { from, carrying, why, to: f2 && { x: Math.round(f2.x), y: Math.round(f2.y) }, stillCarrying: !!G.carry };
   });
   log.push('  INFO  fence move: ' + JSON.stringify(moved));
   ok('a built fence can be lifted', moved.carrying);
@@ -168,6 +189,7 @@ const ok = (l, c) => log.push((c ? '  PASS  ' : '**FAIL** ') + l);
 
   // --- salvage gives materials back ---
   const salv = await page.evaluate(() => {
+    [G.foxEnt].concat(Object.values(G.allies)).forEach(e => { e.x = 120; e.y = 120; e.tx = 120; e.ty = 120; });
     G.res.wood = 0;
     const f = G.ents.find(e => e.type === 'fence' && !e.dead);
     G.bear.x = f.x - 40; G.bear.y = f.y;

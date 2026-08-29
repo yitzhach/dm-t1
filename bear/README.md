@@ -16,8 +16,14 @@ sound is drawn or synthesised in the browser at start-up.
 3. Launch it from the icon: full screen, no browser chrome, and it keeps working
    with no signal (a small service worker caches the page).
 
-Progress — the Word Bank, Rustle's honesty, your best stockpile and your camera
-preference — is saved on the device.
+The game keeps your place by itself. Close it whenever you like — put the phone
+down, switch apps, shut the tab — and the title screen leads with **Carry on**,
+the level exactly as you left it: what you built, what you were carrying, where
+you were standing, the time of day. Finishing a level clears it; starting one
+over replaces it.
+
+Kept separately, and for good: the Word Bank, Rustle's honesty, your best
+stockpile and your camera
 
 ## Two cameras
 

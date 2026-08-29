@@ -26,6 +26,7 @@ npx http-server -p 8137 -c-1 .        # from the repo root
 
 node bear/tests/level1.js             # full level 1 playthrough, 24 checks
 node bear/tests/level2.js             # full level 2 playthrough, 37 checks
+node bear/tests/resume.js             # closing the game and coming back, 36 checks
 node bear/tests/touch.js              # thumbstick, hold-to-gather, look-drag, layout
 node bear/tests/difficulty.js         # the three difficulty settings
 node bear/tests/perf.js               # frame times in both cameras
@@ -38,8 +39,13 @@ Each suite drives the real buttons in a headless Chromium and prints
 the machine before downloading one) and the local server above; override the
 address with `GAME_URL=...`.
 
-The waves in level 2 spawn on timers, so that suite can flake if the machine is
-loaded — re-run it on its own before believing a failure.
+The waves in level 2 spawn on timers, so that suite can still flake on a loaded
+machine — re-run it on its own before believing a failure. Two flakes that used
+to fire every few runs are fixed, both the same shape: the test set something up
+and pressed a button a few hundred milliseconds later, and the world moved in
+between. The fence-lift block sends the wanderers home first (a neighbour within
+talking distance outranks LIFT, per `actionTarget()`'s tiers), and the vine swing
+presses the button inside the same `evaluate` that places the bear.
 
 **Always run level1 and level2 after a change.** Most of the bugs found so far
 were behavioural, not syntactic: an NPC that walked away from the player, an
@@ -73,7 +79,7 @@ Numbered comment banners divide the script. Search for the number.
 | --- | --- |
 | 1 Utilities | `clamp`, `lerp`, `dist`, `angDelta`, `hashRnd` (deterministic scenery) |
 | 2 Sound | synthesised effects — `Sound.roar()`, `.swat()`, `.build()` … — and `Voice`, which speaks dialogue through `speechSynthesis` |
-| 3 Save | `localStorage`, wrapped in try/catch: words, fox honesty, level, difficulty, sound and voice |
+| 3 Save | `localStorage`, wrapped in try/catch. `Save` is what you keep forever (words, fox honesty, settings); `Run` is the half-finished level |
 | 4 Words | `WORDS` glossary — the reading layer |
 | 5 Art | `sprite(name, w, h, draw)` → `SPR`; helpers `quadTop`, `quadSide`, `birdTop`, `birdSide` |
 | 6 World | `DIFFS`, `DEF` (every entity), `BUILDS`, water helpers, `newGame`, `placeFamily`, `scatterWoods` |
@@ -138,7 +144,8 @@ totems. Three neighbours you pay in food: Maple (bridge, 3 fish), Sooty
 **Everywhere:** three difficulties; anything you build can be lifted, carried,
 put down elsewhere or salvaged; a work-progress ring; off-screen raider markers.
 Every line is spoken aloud, most carry a row of pictures, and ordinary chatter
-floats over the animal's head rather than stopping the game.
+floats over the animal's head rather than stopping the game. Closing the game
+keeps the level: the title screen leads with **Carry on**.
 
 **Rustle the fox** is the spine of the story. `G.fox.honesty` (0–100, saved
 across sessions) decides whether his tips are true, and rises when the player
@@ -160,6 +167,21 @@ on it at 55.
   when searching in the same tick.
 - **Don't edit from the repo root by accident.** The root has its own
   `index.html` belonging to the other site. Use absolute paths in scripts.
+- **A saved run stores entity ids, not objects.** `G.den`, `G.stock`,
+  `G.foxEnt`, `G.cubs`, `G.allies` and `G.quest.marker` all point *into*
+  `G.ents`. JSON turns those into separate copies, so `Run.resume()` re-links
+  them by id — patch the den and the wolves chew a different one otherwise. Any
+  new reference from `G` into an entity needs a line in `snapshot()` and in
+  `resume()`, and a check in `resume.js`.
+- **`Run.resume()` never calls a beat's `start()`.** Re-running it would spawn
+  a second wave and replay the conversation. Everything `start()` sets that
+  outlives it lives in `G` (the quest text and marker included) — except a
+  waiting conversation, which is a function. The two beats that arm one
+  (`pendingFox`, `pendingCrow`) carry a `rehydrate()`; a third would need one too.
+- **Anything on a timer closes the save.** `Story.after()` sets `arming`, and
+  `Run.safe()` refuses to write while it is set — resuming into the gap before
+  a wave lands would skip the wave, and into the dawn beat would strand the
+  player with no scorecard coming.
 - **`#bubbles` must stay after `#hud` in the markup.** Earlier and the
   first-person look zone swallows taps on a bubble's yellow words; it also has to
   stay before `#sheet` and `#dlg`, which own the screen when they are up.
@@ -224,17 +246,45 @@ bubbles play over the gameplay that follows. Do not make the story wait on the
 chat queue: the suites assert that a beat advances promptly after its trigger, and
 more to the point, waiting is the thing this job removed.
 
+## Picking the game back up — built
+
+`Run` (section 3, under `Save`) keeps the half-finished level in
+`localStorage` under `deepwood.run.v1`, separate from the forever-progress so a
+bad run cannot cost anyone their Word Bank. A snapshot is ~54 KB of JSON: the
+whole entity list, the bear, resources, the story position, the time of day.
+
+It is written on a 4-second throttle from `update()`, and forced when the player
+pauses, backgrounds the app (`visibilitychange`), leaves the page (`pagehide`),
+or goes back to the title. It is only ever written at a moment the game can be
+walked straight back into — `Run.safe()` refuses while a conversation is open,
+while a beat is mid-`done()` (`Story.locked`), or while a wave is on a timer
+(`Story.arming`). That is what lets `resume()` skip `start()` entirely.
+
+The title screen leads with **Carry on**, naming the level and the objective and
+how long ago it was saved; `Start` steps down to a secondary button and says
+"Start this level again" so the two are not confused. Finishing a level clears
+the run; starting one replaces it.
+
+`Save.works` is false when the browser refuses storage at all (private
+browsing, or an embedded context with storage blocked) — the title screen then
+says so plainly instead of silently forgetting. **The artifact copy is the one
+at risk here**: it runs framed inside claude.ai, so a browser set to block
+third-party storage may give it nothing. The hosted copy is a top-level page on
+its own origin and is not affected.
+
 ## Next job — nothing agreed yet
 
 Worth considering, in rough order of value:
 
-1. **A voice picker.** Right now a character's voice is whatever the hash lands on
+1. **More than one save slot**, if two children ever share a phone. One run is
+   stored; starting a level replaces it.
+2. **A voice picker.** Right now a character's voice is whatever the hash lands on
    in the browser's list, which varies by device. A short list in the pause menu,
    or at least a check that two characters never draw the same voice, would make
    them tell apart reliably.
-2. **Icons on the rest.** The emotional beats (Rustle's confession, level 2's
+3. **Icons on the rest.** The emotional beats (Rustle's confession, level 2's
    finale) were deliberately left wordy. Some of them could take a picture.
-3. **Bubbles for the animals that never speak.** Cubs, and foes with something to
+4. **Bubbles for the animals that never speak.** Cubs, and foes with something to
    telegraph — a wildcat that has spotted the pile — would make the woods feel
    busier now the channel exists.
 
