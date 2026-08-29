@@ -246,13 +246,46 @@ finally earned.
 
 ## Publishing
 
-- **Artifact** (what the user plays on their phone): rebuild a copy of
-  `index.html` with the `<!DOCTYPE>/<html>/<head>/<body>` wrapper stripped, the
-  `manifest`/`icon` links and the service-worker registration removed, then
-  publish that file to the existing artifact URL above so the link stays stable.
-- **Netlify**: the user's account has an empty site `bear-of-the-deepwood`
-  waiting for the `bear/` folder — that build gets the icon, full-screen
-  standalone mode and offline play. Deploying from a Claude Code session may be
-  blocked by network policy (`api.netlify.com` denied); the user can drag the
-  folder onto the Netlify dashboard or run
-  `npx netlify-cli deploy --dir=bear --prod --site bear-of-the-deepwood`.
+Two live copies, from the same `bear/index.html`.
+
+**Artifact** — what the user plays on their phone, at the link in *Where it
+lives*. `node bear/tools/build-artifact.js` does the whole transformation:
+the host supplies its own `<!doctype>/<html>/<head>/<body>`, so the wrapper
+and the `manifest`/`icon` links come off, the service-worker registration
+goes (nothing to register against), and the "Add to Home Screen" nudge is
+rewritten — from an artifact that gives you a bookmark, not the offline
+standalone app. The script asserts both the removals and the keeps, so a
+silent half-strip fails loudly.
+
+```bash
+node bear/tools/build-artifact.js /tmp/bear-artifact.html
+# then publish that file, passing the artifact URL so the link stays stable
+```
+
+Two things to know before republishing:
+
+- **Read the live artifact first.** The publish is refused otherwise, and it
+  is not a formality: the live copy carried a hand-edited a2hs line that was
+  never in the repo. Diff a rebuild of the commit it was published from
+  against the live source before assuming they match; anything only the
+  artifact has belongs in the build script, not in a one-off edit.
+- **The share pin does not follow a publish.** Viewers on the shared link
+  keep seeing the version that was pinned; the user has to move the pin from
+  the page's share menu for anyone else to get the new build.
+
+**A hosted copy** — Cloudflare Pages, Netlify, anywhere static. Everything in
+`bear/` is relative, so the site root is just these six files:
+
+```
+index.html  manifest.json  sw.js  icon-180.png  icon-192.png  icon-512.png
+```
+
+Upload the *contents*, not the folder, or the game lands at a subpath. This
+copy is the one that gets the home-screen icon, full-screen standalone mode
+and offline play. `npx wrangler pages deploy . --project-name bear-of-the-deepwood`
+from a directory holding those files does it in one command; the user also has
+an empty Netlify site `bear-of-the-deepwood` waiting. Deploying from a Claude
+Code session may be blocked by network policy — hand the user a zip instead.
+
+After a redeploy, bump `CACHE` in `sw.js` (`deepwood-v1` → `v2`) or the
+service worker will keep serving the old files to anyone who has played before.
