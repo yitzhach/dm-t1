@@ -151,6 +151,24 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 #dlgChoices{display:flex;flex-direction:column;gap:6px}
 #dlgChoices .btn{text-align:left;padding:9px 13px;font-weight:600}
 #dlgRow{display:flex;justify-content:flex-end;gap:8px}
+#dlgIcons{font-size:clamp(26px,8vw,44px);line-height:1.15;letter-spacing:.05em;text-align:center;margin:5px 0 1px}
+#dlgText.hasicons{font-size:.9em;opacity:.86;text-align:center}
+
+/* ---------- speech bubbles: talk you can walk past ---------- */
+#bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bub{position:absolute;left:0;top:0;max-width:min(64vw,340px);padding:7px 12px 8px;border-radius:14px;
+  background:var(--panel2);border:1px solid var(--edge);box-shadow:0 6px 20px rgba(0,0,0,.42);
+  animation:bubin .22s ease-out;will-change:transform}
+@keyframes bubin{from{opacity:0}to{opacity:1}}
+.bub .bwho{font-size:.7em;font-weight:800;letter-spacing:.11em;text-transform:uppercase;opacity:.6}
+.bub .bicons{font-size:clamp(22px,6.5vw,34px);line-height:1.2;text-align:center;margin:1px 0 2px}
+.bub .btext{font-weight:600;line-height:1.34}
+.bub.hasicons .btext{font-size:.86em;opacity:.85;text-align:center}
+.bub .w{color:#ffd98a;font-weight:800;border-bottom:2px dotted rgba(255,217,138,.75);padding:0 1px;pointer-events:auto;cursor:pointer}
+.bub .w:active{background:rgba(255,217,138,.2)}
+.bub .tail{position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;transform:translateX(var(--tail,0px)) rotate(45deg);
+  background:var(--panel2);border-right:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.bub.caption .tail{display:none}
 
 /* ---------- overlays ---------- */
 .overlay{position:absolute;inset:0;background:rgba(8,14,7,.86);display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--safeT)) 16px calc(16px + var(--safeB));z-index:5;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -225,6 +243,8 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
     </div>
   </div>
 
+  <div id="bubbles"></div>
+
   <div id="sheet" class="panel hidden">
     <div id="sheetCards"></div>
     <div id="sheetRow">
@@ -241,6 +261,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
     <canvas id="dlgPort" width="156" height="156"></canvas>
     <div id="dlgBody">
       <div id="dlgName">Rustle <span id="dlgTrust" class="hidden">trust<div class="bar"><i id="trustFill"></i></div></span></div>
+      <div id="dlgIcons" class="hidden"></div>
       <div id="dlgText"></div>
       <div id="dlgChoices"></div>
       <div id="dlgRow"><button class="btn primary" id="btnNext">Next ▸</button></div>
@@ -287,7 +308,8 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
     <h2>The idea</h2>
     <p>Trees and logs give <b>wood</b>. Rocks give <b>stone</b>. Bushes give <b>berries</b>, and water gives <b>fish</b>. Your stockpile feeds the cubs — raiders will try to steal from it.</p>
     <p>Different animals fear different things. A <b>roar</b> terrifies squirrels but barely bothers a wolf. Wolves keep well away from a <b>burning campfire</b>. Only a big blaze turns a mountain lion. Birds ignore fire and fences completely — they hate a <b>carved totem</b>, and they can be slung.</p>
-    <p><b>Yellow words</b> in conversations can be tapped — they go into your Word Bank with what they mean.</p>
+    <p>The animals <b>say their lines out loud</b>, and most of what they say comes with a row of <b>pictures</b> above the words. Everyday chatter floats over their heads in a bubble — you can walk straight past it. Only real choices stop the game. Turn the voices off any time from the pause menu.</p>
+    <p><b>Yellow words</b> in conversations can be tapped — they go into your Word Bank with what they mean. That works in a floating bubble too.</p>
 
     <h2>Moving what you built</h2>
     <p>Walk up to any fence, hedge, cairn or totem and the ACT button becomes <b>LIFT</b>. Carry it wherever it is needed and tap <b>Put down</b> — or <b>Salvage</b> it in the build menu to get most of the materials back. A wall in the wrong place is just wood you have not used yet.</p>
@@ -312,6 +334,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
       <button class="btn" id="btnWords">Word Bank</button>
       <button class="btn" id="btnHow2">How to play</button>
       <button class="btn" id="btnSound">Sound: on</button>
+      <button class="btn" id="btnVoice">Voice: on</button>
       <button class="btn" id="btnTitle">Levels &amp; difficulty</button>
       <button class="btn warn" id="btnRestart">Restart level</button>
     </div>
@@ -426,18 +449,92 @@ const Sound = {
   fire() { this.noise(0.5, 0.05, 700, 0, 300); }
 };
 
+/* ------------------------------------------------------------------
+   THE ANIMALS' VOICES — every line the game shows can also be heard.
+   It borrows the voice the browser already has, so there is still
+   nothing to download. Where the API or a voice is missing this does
+   nothing at all and the words on screen carry the scene alone.
+   ------------------------------------------------------------------ */
+const Voice = {
+  on: true, ok: false, list: [], warmed: false,
+
+  // Rate and pitch are how each animal sounds: Rustle quick and higher,
+  // Bristle slow and low, Sooty clipped, and the Deepwood plain.
+  profile: {
+    narr:   { rate: 0.95, pitch: 1.00 },
+    bear:   { rate: 0.88, pitch: 0.80 },
+    fox:    { rate: 1.18, pitch: 1.45 },
+    cub:    { rate: 1.08, pitch: 1.70 },
+    crow:   { rate: 1.26, pitch: 1.32 },
+    beaver: { rate: 0.92, pitch: 1.12 },
+    badger: { rate: 0.78, pitch: 0.62 },
+    lion:   { rate: 0.80, pitch: 0.55 }
+  },
+
+  init() {
+    this.ok = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance === 'function';
+    if (!this.ok) return;
+    // the list arrives late on some browsers, so take it again when it does
+    const load = () => { try { this.list = speechSynthesis.getVoices() || []; } catch (e) { this.list = []; } };
+    load();
+    try { speechSynthesis.addEventListener('voiceschanged', load); } catch (e) { /* older Safari */ }
+  },
+
+  // Safari will not speak until it has heard from a finger, exactly like
+  // the audio context. The first tap primes it with a silent word.
+  unlock() {
+    if (!this.ok || this.warmed) return;
+    this.warmed = true;
+    try {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0; u.onerror = () => {};
+      speechSynthesis.speak(u);
+    } catch (e) { /* no voice here: the words stay on screen */ }
+  },
+
+  // One voice per character, chosen the same way every time, so Rustle
+  // always sounds like Rustle.
+  voiceFor(who) {
+    if (!this.list.length) return null;
+    const en = this.list.filter(v => /^en/i.test(v.lang || ''));
+    const pool = en.length ? en : this.list;
+    let h = 0;
+    for (let i = 0; i < who.length; i++) h = (h * 31 + who.charCodeAt(i)) & 0xffff;
+    return pool[h % pool.length];
+  },
+
+  speak(text, who) {
+    if (!this.ok || !this.on || !text) return;
+    const say = plainWords(text);
+    if (!say) return;
+    try {
+      speechSynthesis.cancel();                    // never let two lines stack up
+      const u = new SpeechSynthesisUtterance(say);
+      const p = this.profile[who] || this.profile.narr;
+      u.rate = p.rate; u.pitch = p.pitch; u.volume = 0.95;
+      const v = this.voiceFor(who || 'narr');
+      if (v) { u.voice = v; u.lang = v.lang; }
+      u.onerror = () => {};                        // a device with no voice is not a bug
+      speechSynthesis.speak(u);
+    } catch (e) { /* carry on in silence */ }
+  },
+
+  stop() { if (!this.ok) return; try { speechSynthesis.cancel(); } catch (e) {} }
+};
+
 /* ==================================================================
    3. SAVE DATA — progress that survives closing the app
    ================================================================== */
 const Save = {
   key: 'deepwood.save.v1',
-  data: { words: {}, foxHonesty: 25, sound: true, view: 'top', done: {}, bestBerries: 0, level: 1, diff: 'normal' },
+  data: { words: {}, foxHonesty: 25, sound: true, voice: true, view: 'top', done: {}, bestBerries: 0, level: 1, diff: 'normal' },
   load() {
     try {
       const raw = localStorage.getItem(this.key);
       if (raw) Object.assign(this.data, JSON.parse(raw));
     } catch (e) { /* private browsing: play without saving */ }
     Sound.on = this.data.sound !== false;
+    Voice.on = this.data.voice !== false;
   },
   save() {
     try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) {}
@@ -2989,6 +3086,8 @@ const UI = {
 
     $('qText').textContent = G.quest.text;
     $('qHint').textContent = G.quest.hint || '';
+
+    Chat.tick();
   },
 
   renderPickers() {
@@ -3064,6 +3163,7 @@ const UI = {
     m.classList.toggle('hidden', !show);
     G.paused = show;
     $('btnSound').textContent = 'Sound: ' + (Sound.on ? 'on' : 'off');
+    $('btnVoice').textContent = 'Voice: ' + (Voice.on ? 'on' : 'off');
     $('menuSub').textContent = G.quest.text;
   },
 
@@ -3081,11 +3181,18 @@ const UI = {
   }
 };
 
-/* ---------- conversations ---------- */
+/* ---------- conversations ----------
+   Who is speaking, in full for the dialogue box and short for a bubble. */
+const SPEAKERS = { fox: 'Rustle the Fox', bear: 'Bramble', narr: 'The Deepwood', cub: 'Cub', lion: 'Mountain Lion',
+  crow: 'Sooty the Crow', beaver: 'Maple the Beaver', badger: 'Bristle the Badger' };
+const SHORTNAME = { fox: 'Rustle', bear: 'Bramble', narr: '', cub: 'Cub', lion: 'Mountain Lion',
+  crow: 'Sooty', beaver: 'Maple', badger: 'Bristle' };
+
 const Dlg = {
   open: false, stack: [], list: null, i: 0, onEnd: null, node: null,
 
   play(list, onEnd) {
+    Chat.clear();                        // a bubble never competes with the box
     this.list = list.slice(); this.i = 0; this.stack = []; this.onEnd = onEnd || null;
     this.open = true; G.paused = true;
     $('dlg').classList.remove('hidden');
@@ -3100,12 +3207,15 @@ const Dlg = {
     this.node = n;
     if (n.do) n.do();
     const who = n.who || 'narr';
-    const names = { fox: 'Rustle the Fox', bear: 'Bramble', narr: 'The Deepwood', cub: 'Cub', lion: 'Mountain Lion',
-      crow: 'Sooty the Crow', beaver: 'Maple the Beaver', badger: 'Bristle the Badger' };
-    $('dlgName').firstChild.nodeValue = names[who] + ' ';
+    $('dlgName').firstChild.nodeValue = SPEAKERS[who] + ' ';
     $('dlgTrust').classList.toggle('hidden', who !== 'fox');
     if (who === 'fox') $('trustFill').style.width = clamp(G.fox.honesty, 0, 100) + '%';
     drawPortrait(who);
+    // a picture of the line, for anyone who would rather not read it
+    const ic = $('dlgIcons');
+    ic.innerHTML = n.icons || '';
+    ic.classList.toggle('hidden', !n.icons);
+    $('dlgText').classList.toggle('hasicons', !!n.icons);
     $('dlgText').innerHTML = markup(n.text);
     $('dlgText').querySelectorAll('.w').forEach(el => {
       el.addEventListener('click', () => showWordCard(el.dataset.w));
@@ -3124,6 +3234,7 @@ const Dlg = {
       $('btnNext').textContent = (this.i >= this.list.length - 1 && !this.stack.length) ? 'Done ▸' : 'Next ▸';
     }
     Sound.blip();
+    Voice.speak(n.text, who);
   },
 
   choose(ci) {
@@ -3146,6 +3257,7 @@ const Dlg = {
 
   finish() {
     this.open = false; G.paused = false;
+    Voice.stop();
     $('dlg').classList.add('hidden');
     const cb = this.onEnd; this.onEnd = null;
     if (cb) cb();
@@ -3156,6 +3268,16 @@ const Dlg = {
 function markup(s) {
   return s.replace(/\{([a-z]+)(\|([^}]+))?\}/gi, (m, w, _x, shown) =>
     `<span class="w" data-w="${w}">${shown || w}</span>`);
+}
+// The spoken form of a line: vocabulary markup resolved, emphasis and
+// the little screen symbols taken out so they are not read aloud.
+function plainWords(s) {
+  return String(s)
+    .replace(/\{([a-z]+)(\|([^}]+))?\}/gi, (m, w, _x, shown) => shown || w)
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/[\u25A0-\u25FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]|[\u{1F000}-\u{1FAFF}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 function showWordCard(w) {
   const d = WORDS[w]; if (!d) return;
@@ -3186,6 +3308,111 @@ function drawPortrait(who) {
   const oy = who === 'narr' ? c.height - h : c.height * .58 - h * .38;
   x.drawImage(sp.c, ox, oy, w, h);
 }
+
+/* ---------- bubbles: talk you can walk past ----------
+   Most of what the animals say is not a decision. It floats over their
+   heads and the player keeps playing straight through it. Yellow words
+   are still tappable, so the Word Bank works from a bubble too. */
+const Chat = {
+  q: [], cur: null, last: 0,
+
+  // Lines are the same shape as dialogue nodes: { who, text, icons }.
+  // Pass the animal it belongs over, or nothing to let the speaker decide.
+  say(ent, lines) {
+    if (!G) return;
+    for (const n of [].concat(lines)) if (n) this.q.push({ ent: ent || null, node: n });
+    if (!this.cur && !Dlg.open) this.advance();
+  },
+
+  clear() {
+    this.q.length = 0;
+    if (this.cur) { this.cur.el.remove(); this.cur = null; }
+    Voice.stop();
+  },
+
+  advance() {
+    if (this.cur) { this.cur.el.remove(); this.cur = null; }
+    const item = this.q.shift();
+    if (!item) return;
+    const n = item.node, who = n.who || 'narr';
+    const el = document.createElement('div');
+    el.className = 'bub' + (n.icons ? ' hasicons' : '');
+    el.innerHTML =
+      (SHORTNAME[who] ? '<div class="bwho">' + SHORTNAME[who] + '</div>' : '') +
+      (n.icons ? '<div class="bicons">' + n.icons + '</div>' : '') +
+      '<div class="btext">' + markup(n.text) + '</div><div class="tail"></div>';
+    el.querySelectorAll('.w').forEach(w => w.addEventListener('click', () => showWordCard(w.dataset.w)));
+    $('bubbles').appendChild(el);
+    // longer lines stay up longer — nobody should read against a clock
+    const words = plainWords(n.text).split(' ').length;
+    this.cur = { el, ent: item.ent || speakerEnt(who), life: clamp(2.6 + words * 0.36, 3.4, 10), t: 0,
+                 w: el.offsetWidth, h: el.offsetHeight };
+    this.place();
+    Sound.blip();
+    Voice.speak(n.text, who);
+  },
+
+  // The HUD owns the top strip and both bottom corners. A bubble that slid
+  // under them would be unreadable, so it is nudged back into clear air and
+  // the tail slides along to keep pointing at whoever is talking.
+  place() {
+    const c = this.cur;
+    if (!c) return;
+    const lo = Math.min(180, VH * .25) + c.h, hi = VH - Math.min(266, VH * .42);
+    const a = screenOf(c.ent);
+    const ax = a ? a.x : VW / 2;
+    const x = clamp(ax, c.w / 2 + 6, Math.max(c.w / 2 + 6, VW - c.w / 2 - 6));
+    const y = clamp(a ? a.y : hi, Math.min(lo, hi), hi);
+    c.el.classList.toggle('caption', !a);
+    c.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-100%)';
+    c.el.style.setProperty('--tail', a ? Math.round(clamp(ax - x, -c.w / 2 + 15, c.w / 2 - 15)) + 'px' : '0px');
+  },
+
+  // Driven from UI.tick, and timed off G.t, so bubbles hold still while
+  // the game is paused instead of running on behind a menu.
+  tick() {
+    if (Dlg.open) return;
+    if (!this.cur && this.q.length) this.advance();
+    const c = this.cur;
+    if (!c) { this.last = G.t; return; }
+    const dt = clamp(G.t - this.last, 0, .1);
+    this.last = G.t;
+    c.t += dt;
+    if (c.t >= c.life) { this.advance(); return; }
+    this.place();
+    c.el.style.opacity = c.t > c.life - .4 ? clamp((c.life - c.t) / .4, 0, 1).toFixed(2) : '1';
+  }
+};
+
+// Where an animal's head is on screen, in whichever camera is running —
+// null when the player cannot see them, and the line becomes a caption.
+function screenOf(e) {
+  if (!e || e.dead || e.x === undefined) return null;
+  const h = (DEF[e.type] && DEF[e.type].h) || 44;
+  if (G.view === 'fp') {
+    const p = fpProject(e.x, e.y);
+    if (!p || p.f > FP.far || p.sx < -60 || p.sx > VW + 60) return null;
+    return { x: p.sx, y: p.sy - (h + (e.z || 0)) * p.k - 10 };
+  }
+  const sc = clamp(Math.min(VW, VH) / 360, .75, 1.7);
+  const x = (e.x - G.cam.x) * sc + VW / 2;
+  const y = (e.y - G.cam.y) * sc + VH / 2 - h * .5 * sc - 12;
+  if (x < -60 || x > VW + 60 || y < -60 || y > VH + 60) return null;
+  return { x, y };
+}
+
+// Which animal a line belongs over, when the caller has not said.
+function speakerEnt(who) {
+  if (!G) return null;
+  if (who === 'fox') return G.foxEnt;
+  if (who === 'bear') return G.bear;
+  if (who === 'cub') return (G.cubs || []).find(c => !c.dead && !c.safe);
+  if (who === 'crow' || who === 'beaver' || who === 'badger') return (G.allies || {})[who];
+  return null;                          // the Deepwood speaks from nowhere
+}
+
+// A raid direction as a single arrow, matching the north-up map.
+function dirIcon(d) { return { north: '⬆️', south: '⬇️', east: '➡️', west: '⬅️' }[d] || '🧭'; }
 
 /* ==================================================================
    11. THE STORY OF LEVEL ONE
@@ -3233,7 +3460,7 @@ const Story = {
     const offers = {
       bridge: {
         cost: { fish: 3 }, label: 'Pay 3 fish',
-        lines: [{ who: 'beaver', text: 'Maple. I lay bridges. Three fish and you will have a crossing at the narrows before you have finished chewing.' }],
+        lines: [{ who: 'beaver', icons: '🐟🐟🐟 → 🌉', text: 'Maple. I lay bridges. Three fish and you will have a crossing at the narrows before you have finished chewing.' }],
         yes: [{ who: 'beaver', text: 'Done and done. Mind the rail, it is more of a suggestion.' }],
         no: [{ who: 'beaver', text: 'Three fish. Not two, not a promise of three. The pool under the falls is thick with them.' }],
         act: () => {
@@ -3247,7 +3474,7 @@ const Story = {
       },
       scout: {
         cost: { berry: 4 }, label: 'Pay 4 berries',
-        lines: [{ who: 'crow', text: 'Four berries, one look. I will tell you exactly what is out there, including if it is nothing.' }],
+        lines: [{ who: 'crow', icons: '🫐 ×4 → 👀', text: 'Four berries, one look. I will tell you exactly what is out there, including if it is nothing.' }],
         yes: [], no: [{ who: 'crow', text: 'Four berries. I do not do credit — that is how birds lose feathers.' }],
         act: () => {
           G.hired++;
@@ -3260,7 +3487,7 @@ const Story = {
       },
       dig: {
         cost: { berry: 5 }, label: 'Pay 5 berries',
-        lines: [{ who: 'badger', text: 'Bristle. I dig. Five berries buys you two pits, deeper than anything you would scrape out with those paws.' }],
+        lines: [{ who: 'badger', icons: '🫐 ×5 → 🕳🕳', text: 'Bristle. I dig. Five berries buys you two pits, deeper than anything you would scrape out with those paws.' }],
         yes: [{ who: 'badger', text: 'Leaves on top. Do not walk that way yourself for a bit.' }],
         no: [{ who: 'badger', text: 'Five berries. Digging is honest work and honest work eats.' }],
         act: () => {
@@ -3274,7 +3501,7 @@ const Story = {
       }
     };
     const o = offers[e.service];
-    if (!o) { Dlg.play([{ who: 'narr', text: 'They nod at you and go back to their business.' }]); return; }
+    if (!o) { Chat.say(e, [{ who: 'narr', text: 'They nod at you and go back to their business.' }]); return; }
     const can = canAfford(o.cost);
     Dlg.play(o.lines.concat([{
       who: 'bear', text: 'Well?',
@@ -3304,7 +3531,7 @@ const Story = {
       { who: 'fox', text: 'An {ally} tells you the hard thing early. I am learning to be early.' },
       { who: 'fox', text: 'If I am ever unsure, I will say I am unsure. That is the deal.' }
     ];
-    Dlg.play([pick(lines)]);
+    Chat.say(G.foxEnt, [pick(lines)]);
   },
 
   get steps() { return (LEVELS[G.level] || LEVELS[1]).steps; }
@@ -3316,10 +3543,10 @@ const LEVEL1_STEPS = [
       start() {
         Story.setQuest('Wake up and look around.', 'Left thumb to move. Tap VIEW to see through Bramble’s eyes.');
         Dlg.play([
-          { who: 'narr', text: 'Autumn in the Deepwood. The nights come early now, and your two cubs eat like a rockslide.' },
-          { who: 'bear', text: 'The berry pile is our {provisions} for winter. If we lose it, we lose the cold months.' },
-          { who: 'narr', text: 'Behind the pines, something orange is watching. It has been watching for a while.' },
-          { who: 'narr', text: 'Go and see who it is. Walk to the ▾ marker and press TALK.' }
+          { who: 'narr', icons: '🍂 🌲 🌙', text: 'Autumn in the Deepwood. The nights come early now, and your two cubs eat like a rockslide.' },
+          { who: 'bear', icons: '🫐 → ❄️', text: 'The berry pile is our {provisions} for winter. If we lose it, we lose the cold months.' },
+          { who: 'narr', icons: '👀 🌲', text: 'Behind the pines, something orange is watching. It has been watching for a while.' },
+          { who: 'narr', icons: '🐻 → 🦊 💬', text: 'Go and see who it is. Walk to the ▾ marker and press TALK.' }
         ], () => Story.next());
       }
     },
@@ -3330,7 +3557,7 @@ const LEVEL1_STEPS = [
         Story.setQuest('Talk to Rustle the fox.', 'Walk to the ▾ marker, then press TALK.', G.foxEnt);
         Story.pendingFox = () => {
           Dlg.play([
-            { who: 'fox', text: 'Bramble! Old friend. I was just being {vigilant}. Guarding your berries. Mostly from myself.' },
+            { who: 'fox', icons: '🦊 👀 🫐', text: 'Bramble! Old friend. I was just being {vigilant}. Guarding your berries. Mostly from myself.' },
             {
               who: 'bear', text: 'Rustle. Were you about to rob me?',
               choices: [
@@ -3346,8 +3573,8 @@ const LEVEL1_STEPS = [
                 }
               ]
             },
-            { who: 'fox', text: 'Anyway. Squirrels have been circling your pile since sunrise. {cunning|Cunning} little thieves, and there are a lot of them.' },
-            { who: 'fox', text: 'You want wood first. Fire, fences, everything starts with wood. Chop the fallen logs — kinder on the paws than standing trees.' },
+            { who: 'fox', icons: '🐿🐿🐿 → 🫐', text: 'Anyway. Squirrels have been circling your pile since sunrise. {cunning|Cunning} little thieves, and there are a lot of them.' },
+            { who: 'fox', icons: '🪵 → 🔥 🌿', text: 'You want wood first. Fire, fences, everything starts with wood. Chop the fallen logs — kinder on the paws than standing trees.' },
             {
               who: 'fox', text: 'Quick — what did I say you need first?',
               choices: [
@@ -3356,7 +3583,7 @@ const LEVEL1_STEPS = [
                 { t: 'Stones.', reply: [{ who: 'fox', text: 'Stones come later, for the sling. Wood first.' }] }
               ]
             },
-            { who: 'fox', text: 'Go on. Eight loads of wood should do to start.' }
+            { who: 'fox', icons: '🪵 ×8', text: 'Go on. Eight loads of wood should do to start.' }
           ], () => { G.story.flags.metFox = true; Story.next(); });
         };
       },
@@ -3380,18 +3607,19 @@ const LEVEL1_STEPS = [
       },
       check() { return G.ents.some(e => e.type === 'fire' && dist(e.x, e.y, G.den.x, G.den.y) < 340); },
       done() {
-        Dlg.play([
-          { who: 'fox', text: 'There it is. Wolves will not walk into firelight — they are {wary} of anything that bites back.' },
-          { who: 'fox', text: 'It eats wood as it burns, mind. A cold fire scares nobody. Stand by it and press FEED to keep it going.' },
-          { who: 'narr', text: 'Something is rustling in the brambles to the east. Several somethings.' }
-        ], () => Story.next());
+        Chat.say(G.foxEnt, [
+          { who: 'fox', icons: '🔥 → 🐺 💨', text: 'There it is. Wolves will not walk into firelight — they are {wary} of anything that bites back.' },
+          { who: 'fox', icons: '🪵 → 🔥', text: 'It eats wood as it burns, mind. A cold fire scares nobody. Stand by it and press FEED.' },
+          { who: 'narr', icons: '🌿 ❓', text: 'Something is rustling in the brambles to the east. Several somethings.' }
+        ]);
+        Story.next();
       }
     },
 
     /* ---------------- 4. the squirrel raid ---------------- */
     {
       start() {
-        Story.setQuest('Chase off the squirrels!', 'ROAR terrifies squirrels. SWAT works too, if they get close.', G.stock);
+        Story.setQuest('Chase off the squirrels!', 'ROAR terrifies squirrels, and SWAT works close up. Stand by the campfire and press FEED to keep it burning.', G.stock);
         spawnWave('squirrel', 5, 0, 55, 760);
         Sound.squeak();
         UI.toast('Angry squirrels are after the berry pile!', 'bad');
@@ -3399,11 +3627,12 @@ const LEVEL1_STEPS = [
       check(t) { return t.t > 1.5 && foesLeft() === 0; },
       done() {
         const kept = G.stockBerries;
-        Dlg.play([
-          { who: 'fox', text: 'HA! Look at them go. A bear’s roar goes straight through a squirrel like cold water.' },
-          { who: 'fox', text: 'They took ' + G.stolen + ' mouthful' + (G.stolen === 1 ? '' : 's') + ' with them. Your pile is at ' + kept + '.' },
-          { who: 'fox', text: 'Winter wants more than that. Berries from the bushes, fish from the shallows up north. Ten more, at least.' }
-        ], () => Story.next());
+        Chat.say(G.foxEnt, [
+          { who: 'fox', icons: '🗣 → 🐿 💨', text: 'HA! Look at them go. A bear’s roar goes straight through a squirrel like cold water.' },
+          { who: 'fox', icons: '🏕 🫐 ' + kept, text: 'They took ' + G.stolen + ' mouthful' + (G.stolen === 1 ? '' : 's') + ' with them. Your pile is at ' + kept + '.' },
+          { who: 'fox', icons: '🫐 🐟 → +10', text: 'Winter wants more than that. Berries from the bushes, fish from the shallows up north. Ten more, at least.' }
+        ]);
+        Story.next();
       }
     },
 
@@ -3426,10 +3655,9 @@ const LEVEL1_STEPS = [
       check() { return G.res.stone >= 6; },
       done() {
         Dlg.play([
-          { who: 'fox', text: 'Six stones! Now — bark strip, twist, twist, knot. There. A sling.' },
+          { who: 'fox', icons: '🪨 ×6 → 🎯', text: 'Six stones! Now — bark strip, twist, twist, knot. There. A sling. Press SLING to throw.' },
           { who: 'bear', text: 'You made that in four seconds.' },
-          { who: 'fox', text: 'I have made a great many things quickly, most of them excuses. This one is real. Press SLING to throw.' },
-          { who: 'fox', text: 'Stones run out. Build a Stone Cairn near the den and it will slowly stack up spare ones for you.' }
+          { who: 'fox', icons: '🪨 → 🎯', text: 'I have made a great many things quickly, most of them excuses. This one is real. Stones run out, mind — a Stone Cairn near the den stacks up spare ones for you.' }
         ], () => { G.story.flags.slingUnlocked = true; UI.toast('Sling unlocked! It uses one stone per shot.', 'good'); Story.next(); });
       }
     },
@@ -3443,8 +3671,8 @@ const LEVEL1_STEPS = [
         G.fox.trueDir = trueDir;
         G.fox.tipWasTrue = told;
         Dlg.play([
-          { who: 'fox', text: 'Now the serious part. Wolves. Three of them, thin ones, {ravenous} after a bad summer.' },
-          { who: 'fox', text: 'I ran the ridge this afternoon. They will come from the ' + G.fox.tipDir.toUpperCase() + '. I would {fortify} that side.' },
+          { who: 'fox', icons: '🐺🐺🐺', text: 'Now the serious part. Wolves. Three of them, thin ones, {ravenous} after a bad summer.' },
+          { who: 'fox', icons: '🐺 → ' + dirIcon(G.fox.tipDir), text: 'I ran the ridge this afternoon. They will come from the ' + G.fox.tipDir.toUpperCase() + '. I would {fortify} that side.' },
           {
             who: 'bear', text: 'Are you sure, Rustle?',
             choices: [
@@ -3452,7 +3680,7 @@ const LEVEL1_STEPS = [
               { t: 'Look me in the eye and say it.', effect: () => { if (!G.fox.tipWasTrue && chance(.45)) { G.fox.tipDir = G.fox.trueDir; G.fox.tipWasTrue = true; honesty(6, 'He cracked and told the truth.'); } else honesty(1, 'He held your gaze.'); }, reply: [{ who: 'fox', text: 'You are hard to lie to, you know that? …The ' + '{dir}'.replace('{dir}', G.fox.tipDir) + '. That is what I have got.' }] }
             ]
           },
-          { who: 'fox', text: 'Bramble — a bramble fence is thorns and stubbornness. They have to chew through it, and chewing takes time. Build two.' }
+          { who: 'fox', icons: '🌿 ×2', text: 'Bramble — a bramble fence is thorns and stubbornness. They have to chew through it, and chewing takes time. Build two.' }
         ], () => {
           Story.setQuest('Build 2 bramble fences.', 'Rustle says the wolves come from the ' + G.fox.tipDir + '. Fences go where you aim the outline.', G.den);
         });
@@ -3514,8 +3742,8 @@ const LEVEL1_STEPS = [
       check(t) { return t.t > 7 && foesLeft() === 0; },
       done() {
         Dlg.play([
-          { who: 'fox', text: 'That is a {prowl} I would rather watch from a tree. You held the clearing, Bramble.' },
-          { who: 'narr', text: 'The sky goes grey, then gold. Your cubs are asleep in a heap. The pile is still yours.' }
+          { who: 'fox', icons: '🦁 💨', text: 'That is a {prowl} I would rather watch from a tree. You held the clearing, Bramble.' },
+          { who: 'narr', icons: '🌅 🐻🐻', text: 'The sky goes grey, then gold. Your cubs are asleep in a heap. The pile is still yours.' }
         ], () => Story.next());
       }
     },
@@ -3604,10 +3832,10 @@ const LEVEL2_STEPS = [
     start() {
       Story.setQuest('Look around the new valley.', 'Same paws, wilder country. Tap VIEW to look through Bramble’s eyes.');
       Dlg.play([
-        { who: 'narr', text: 'A hard week of walking, and here is the river country: a gorge, a waterfall, and berries on the wrong side of the water.' },
-        { who: 'bear', text: 'Cubs first. Den here, above the flood line. Then a way across.' },
-        { who: 'narr', text: 'You are not the first to claim this bank. Watch the sky, and watch the water.' },
-        { who: 'narr', text: 'A crow is waiting to speak to you. Walk to the ▾ marker and press TALK.' }
+        { who: 'narr', icons: '🏞 🌊 🫐', text: 'A hard week of walking, and here is the river country: a gorge, a waterfall, and berries on the wrong side of the water.' },
+        { who: 'bear', icons: '🐻🐻 🏠', text: 'Cubs first. Den here, above the flood line. Then a way across.' },
+        { who: 'narr', icons: '👀 🪶 🐊', text: 'You are not the first to claim this bank. Watch the sky, and watch the water.' },
+        { who: 'narr', icons: '🐻 → 🐦‍⬛ 💬', text: 'A crow is waiting to speak to you. Walk to the ▾ marker and press TALK.' }
       ], () => Story.next());
     }
   },
@@ -3619,8 +3847,8 @@ const LEVEL2_STEPS = [
       Story.pendingAlly = 'crow';
       Story.pendingCrow = () => {
         Dlg.play([
-          { who: 'crow', text: 'Bear. New bear. I watch this valley from the top of that snag, and I sell what I see.' },
-          { who: 'crow', text: 'Four berries a look. I am not {cunning} about it — I say what is there, or I say nothing. That is the whole business.' },
+          { who: 'crow', icons: '🐦‍⬛ 👀 🏞', text: 'Bear. New bear. I watch this valley from the top of that snag, and I sell what I see.' },
+          { who: 'crow', icons: '🫐 ×4 → 👀', text: 'Four berries a look. I am not {cunning} about it — I say what is there, or I say nothing. That is the whole business.' },
           {
             who: 'bear', text: 'And the fox says the same thing for free.',
             choices: [
@@ -3630,8 +3858,8 @@ const LEVEL2_STEPS = [
                 reply: [{ who: 'crow', text: 'No. He is not. I am. That is the difference in the price.' }] }
             ]
           },
-          { who: 'crow', text: 'Here is one on the house, {vigilant} bear: wildcats on the east ridge, and something with wings behind them.' },
-          { who: 'crow', text: 'Everything you need is across that gorge. Bridge it, swing it, or wade the ford — but the ford has a tenant.' }
+          { who: 'crow', icons: '🐈‍⬛ ➡️   🪶', text: 'Here is one on the house, {vigilant} bear: wildcats on the east ridge, and something with wings behind them.' },
+          { who: 'crow', icons: '🌉   🪢   🐢', text: 'Everything you need is across that gorge. Bridge it, swing it, or wade the ford — but the ford has a tenant.' }
         ], () => { G.story.flags.metCrow = true; Story.next(); });
       };
     },
@@ -3661,11 +3889,12 @@ const LEVEL2_STEPS = [
     },
     check() { return (G.delivered || 0) >= 12; },
     done() {
-      Dlg.play([
-        { who: 'crow', text: 'Good. Now spend some of it. Maple the beaver lays a bridge for three fish, and Bristle digs pits for five berries.' },
-        { who: 'crow', text: 'A pit is a hole with leaves on it. Anything that walks falls in. Anything that flies laughs at it.' },
-        { who: 'narr', text: 'Something yowls on the east ridge, and is answered twice.' }
-      ], () => Story.next());
+      Chat.say(G.allies.crow, [
+        { who: 'crow', icons: '🐟×3 → 🌉    🫐×5 → 🕳🕳', text: 'Good. Now spend some of it. Maple the beaver lays a bridge for three fish, and Bristle digs pits for five berries.' },
+        { who: 'crow', icons: '🕳 → 🐈‍⬛ ✔   🦅 ✘', text: 'A pit is a hole with leaves on it. Anything that walks falls in. Anything that flies laughs at it.' },
+        { who: 'narr', icons: '🐈‍⬛ ➡️', text: 'Something yowls on the east ridge, and is answered twice.' }
+      ]);
+      Story.next();
     }
   },
 
@@ -3679,10 +3908,11 @@ const LEVEL2_STEPS = [
     },
     check(t) { return t.t > 2 && foesLeft() === 0; },
     done() {
-      Dlg.play([
+      Chat.say(null, [
         { who: 'bear', text: 'They will be back with friends.' },
-        { who: 'crow', text: 'They will. And a hedge is a fence that means it — seven wood, twice the width. LIFT anything you have built and carry it somewhere better.' }
-      ], () => Story.next());
+        { who: 'crow', icons: '🪵×7 → 🌳', text: 'They will. And a hedge is a fence that means it — seven wood, twice the width. LIFT anything you have built and carry it somewhere better.' }
+      ]);
+      Story.next();
     }
   },
 
@@ -3706,10 +3936,11 @@ const LEVEL2_STEPS = [
     },
     check(t) { return t.t > 2 && foesLeft() === 0; },
     done() {
-      Dlg.play([
-        { who: 'crow', text: 'Ha! Big legs, small manners. Now the part I was paid to warn you about.' },
-        { who: 'crow', text: 'Wings. A fence is nothing to a bird. Carve a totem — five wood, three stone — and put your bear face on a post. They hate it.' }
-      ], () => Story.next());
+      Chat.say(G.allies.crow, [
+        { who: 'crow', icons: '🦩 💨', text: 'Ha! Big legs, small manners. Now the part I was paid to warn you about.' },
+        { who: 'crow', icons: '🪵×5 🪨×3 → 🗿', text: 'Wings. A fence is nothing to a bird. Carve a totem — five wood, three stone — and put your bear face on a post. They hate it.' }
+      ]);
+      Story.next();
     }
   },
 
@@ -3741,8 +3972,8 @@ const LEVEL2_STEPS = [
       const trusted = G.fox.honesty >= 55;
       Story.setQuest('The last of them, in the dark.', trusted ? 'Rustle is drawing half the pack away. Hold the rest.' : 'Rustle is trying. Hold everything.', G.den);
       Dlg.play(trusted ? [
-        { who: 'fox', text: 'Bramble. Listen. I cannot fight — we both know what I am — but I can be loud and fast and extremely annoying.' },
-        { who: 'fox', text: 'Give me the north side. I will take half of them into the rocks and lose them there. That is a promise, and I have started keeping those.' },
+        { who: 'fox', icons: '🦊 🗣', text: 'Bramble. Listen. I cannot fight — we both know what I am — but I can be loud and fast and extremely annoying.' },
+        { who: 'fox', icons: '🦊 → ⬆️', text: 'Give me the north side. I will take half of them into the rocks and lose them there. That is a promise, and I have started keeping those.' },
         { who: 'bear', text: 'Go on then, Rustle.' }
       ] : [
         { who: 'fox', text: 'I said I would scout the ridge and I did not. I am telling you now, before it costs you, instead of after.' },
@@ -3763,8 +3994,8 @@ const LEVEL2_STEPS = [
     check(t) { return t.t > 8 && foesLeft() === 0; },
     done() {
       Dlg.play([
-        { who: 'fox', text: 'Did you see me? I was magnificent. I was also terrified. Both true — I checked.' },
-        { who: 'narr', text: 'The gorge goes quiet except for the falls. Grey light, then gold.' }
+        { who: 'fox', icons: '🦊 ✨', text: 'Did you see me? I was magnificent. I was also terrified. Both true — I checked.' },
+        { who: 'narr', icons: '🌅 🌊', text: 'The gorge goes quiet except for the falls. Grey light, then gold.' }
       ], () => Story.next());
     }
   },
@@ -3907,6 +4138,7 @@ function autoQuality(ms) {
 /* ---------- finishing the level ---------- */
 function endLevel() {
   G.over = true; G.started = true;
+  Chat.clear();
   const cubsOk = 2 - G.cubsHurt;
   const words = Object.keys(Save.data.words).length;
   const grade = G.stockBerries >= 24 && G.cubsHurt === 0 ? 'A den that will hold all winter.'
@@ -3938,7 +4170,7 @@ function endLevel() {
    13. BOOT
    ================================================================== */
 function startLevel(level) {
-  Sound.init(); Sound.resume();
+  Sound.init(); Sound.resume(); Voice.unlock(); Chat.clear();
   const n = level || Save.data.level || 1;
   Save.data.level = n; Save.save();
   newGame(n);
@@ -3954,9 +4186,11 @@ function startLevel(level) {
 }
 function backToTitle() {
   UI.toggleMenu(false);
+  Chat.clear();
   if (G) { G.started = false; G.paused = false; }
   $('hud').classList.add('hidden');
   $('sheet').classList.add('hidden');
+  Dlg.open = false;
   $('dlg').classList.add('hidden');
   $('endScreen').classList.add('hidden');
   UI.renderPickers();
@@ -3964,6 +4198,7 @@ function backToTitle() {
 }
 
 (function boot() {
+  Voice.init();
   Save.load();
   resize();
   requestAnimationFrame(frame);
@@ -3987,6 +4222,12 @@ function backToTitle() {
     $('btnSound').textContent = 'Sound: ' + (Sound.on ? 'on' : 'off');
     if (Sound.on) Sound.good();
   });
+  $('btnVoice').addEventListener('click', () => {
+    Voice.on = !Voice.on; Save.data.voice = Voice.on; Save.save();
+    $('btnVoice').textContent = 'Voice: ' + (Voice.on ? 'on' : 'off');
+    if (Voice.on) Voice.speak('Voices on.', 'narr'); else Voice.stop();
+  });
+  if (!Voice.ok) $('btnVoice').classList.add('hidden');   // nothing to toggle here
   $('btnRestart').addEventListener('click', () => { UI.toggleMenu(false); startLevel(G.level); });
   $('btnEndAgain').addEventListener('click', e => {
     $('endScreen').classList.add('hidden');
@@ -4005,7 +4246,7 @@ function backToTitle() {
   }
 
   // first touch anywhere unlocks audio on iOS
-  const unlock = () => { Sound.init(); Sound.resume(); removeEventListener('pointerdown', unlock); };
+  const unlock = () => { Sound.init(); Sound.resume(); Voice.unlock(); removeEventListener('pointerdown', unlock); };
   addEventListener('pointerdown', unlock);
 })();
 </script>

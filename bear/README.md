@@ -72,7 +72,7 @@ twice the fence for a bit more wood, and lies along the way they come.
 | Building | Campfire (wolves keep away from flame, and it eats wood), Bramble Fence (they must chew through it), Stone Cairn (slowly stacks sling ammunition). |
 | Deterrents | Different animals fear different things: a roar routs squirrels and barely troubles a wolf; wolves will not cross firelight; only a *big* blaze turns a mountain lion. Roaring also calls the cubs home. |
 | The fox | Rustle's tips may or may not be true. His honesty is a number that grows when you work with him, catch him kindly, or forgive him — and it decides how often his next tip is real. It carries over between plays. |
-| Reading | Yellow words in conversations can be tapped: pronunciation, meaning, an example sentence, and they collect in the **Word Bank**. Rustle also asks the occasional comprehension question, and pays for right answers. |
+| Reading | Reading is a bonus here, not a toll gate. Every line is **spoken aloud** in that animal's own voice, most lines carry a row of **pictures** saying the same thing, and ordinary chatter floats over the animal's head as a bubble you can walk straight past — only real decisions stop the game. Yellow words can still be tapped for pronunciation, meaning and an example sentence, and they collect in the **Word Bank**, from a bubble as well as from the dialogue box. Rustle also asks the occasional comprehension question, and pays for right answers. |
 
 Nothing in the Deepwood dies. Beaten animals turn tail and run, hurt cubs hide in
 the den, and a knocked-down bear wakes up at home with half her health.
@@ -114,7 +114,13 @@ dawn, and a scorecard.
 sprite drawn once into an offscreen canvas, a `top` and a `side` for the two
 cameras 6. world definitions and the Level 1 clearing 7. input 8. simulation —
 the bear, fear, enemy behaviour, building 9. rendering — `drawTop` and `drawFP`
-10. interface and conversations 11. the Level 1 story script 12. the loop.
+10. interface, conversations and the speech bubbles 11. the Level 1 story script
+12. the loop.
+
+Anything an animal says is a `{ who, text, icons }` node. `Dlg.play(...)` puts it
+in the box and stops the game — keep that for decisions. `Chat.say(animal, ...)`
+floats it over their head instead and lets the player keep walking. Either way
+`Voice` reads it out.
 
 Adding an animal means one entry in `DEF` plus two sprites. Adding a building
 means one entry in `BUILDS`. Adding a beat means one step object in `Story.steps`.

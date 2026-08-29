@@ -72,15 +72,15 @@ Numbered comment banners divide the script. Search for the number.
 | Section | Contains |
 | --- | --- |
 | 1 Utilities | `clamp`, `lerp`, `dist`, `angDelta`, `hashRnd` (deterministic scenery) |
-| 2 Sound | synthesised effects — `Sound.roar()`, `.swat()`, `.build()` … |
-| 3 Save | `localStorage`, wrapped in try/catch: words, fox honesty, level, difficulty |
+| 2 Sound | synthesised effects — `Sound.roar()`, `.swat()`, `.build()` … — and `Voice`, which speaks dialogue through `speechSynthesis` |
+| 3 Save | `localStorage`, wrapped in try/catch: words, fox honesty, level, difficulty, sound and voice |
 | 4 Words | `WORDS` glossary — the reading layer |
 | 5 Art | `sprite(name, w, h, draw)` → `SPR`; helpers `quadTop`, `quadSide`, `birdTop`, `birdSide` |
 | 6 World | `DIFFS`, `DEF` (every entity), `BUILDS`, water helpers, `newGame`, `placeFamily`, `scatterWoods` |
 | 7 Input | thumbstick, look-drag, buttons, keyboard |
 | 8 Simulation | `updateBear`, actions, building, `updateFoe`, `foeTarget`, fear, waves |
 | 9 Rendering | `drawTop`, `drawFP` (billboards on a projected ground plane), effects, markers |
-| 10 UI | `UI` (HUD, toasts, build sheet, pickers), `Dlg` (conversations), portraits |
+| 10 UI | `UI` (HUD, toasts, build sheet, pickers), `Dlg` (conversations), `Chat` (speech bubbles), portraits |
 | 11 Story | `Story`, `honesty()`, `LEVEL1_STEPS`, `LEVEL2_STEPS`, `LEVELS` |
 | 12–13 | main loop, `autoQuality`, `endLevel`, `startLevel`, boot |
 
@@ -97,6 +97,9 @@ Numbered comment banners divide the script. Search for the number.
   `burn`. Read them through `D()`, never directly.
 - **`LEVELS[n]`** — `{ n, name, blurb, build(G), steps }`. A level is a build
   function plus a list of story beats.
+- **`SPEAKERS` / `SHORTNAME` / `Voice.profile`** — keyed by `who`. A new speaking
+  character needs a row in each, plus a `_side` sprite for the portrait and an
+  arm in `speakerEnt()` so bubbles know where its head is.
 
 ### Adding things
 
@@ -106,6 +109,11 @@ Numbered comment banners divide the script. Search for the number.
 - **A building**: one `BUILDS` entry, one `DEF` entry, two sprites. Add a case
   in `placeBuild()` only if it needs special placement (bridges snap to rivers,
   pits start a dig).
+- **A line of dialogue**: a `{ who, text, icons }` node. `icons` is a short row
+  of emoji shown big above the words — one idea per row, and use the glyph the
+  build menu already uses for a thing. `Dlg.play(lines, onEnd)` puts it in the
+  box and pauses; `Chat.say(animal, lines)` floats it over that animal's head
+  and the game carries on. Both speak the line aloud.
 - **A story beat**: an object in the level's steps array with
   `start()`, `check(t)` and optional `done()`. `t.t` is seconds since the beat
   began. Set objectives with `Story.setQuest(text, hint, marker)`.
@@ -129,6 +137,8 @@ totems. Three neighbours you pay in food: Maple (bridge, 3 fish), Sooty
 
 **Everywhere:** three difficulties; anything you build can be lifted, carried,
 put down elsewhere or salvaged; a work-progress ring; off-screen raider markers.
+Every line is spoken aloud, most carry a row of pictures, and ordinary chatter
+floats over the animal's head rather than stopping the game.
 
 **Rustle the fox** is the spine of the story. `G.fox.honesty` (0–100, saved
 across sessions) decides whether his tips are true, and rises when the player
@@ -150,30 +160,83 @@ on it at 55.
   when searching in the same tick.
 - **Don't edit from the repo root by accident.** The root has its own
   `index.html` belonging to the other site. Use absolute paths in scripts.
+- **`#bubbles` must stay after `#hud` in the markup.** Earlier and the
+  first-person look zone swallows taps on a bubble's yellow words; it also has to
+  stay before `#sheet` and `#dlg`, which own the screen when they are up.
+- **Don't animate a bubble's `transform`.** The shared `pop` keyframe ends on
+  `transform: none`, which beats the inline transform that positions it and
+  parks the bubble in the corner for a quarter of a second. `bubin` fades only.
+- **`backToTitle()` now clears `Dlg.open`.** Bubbles wait on that flag, so
+  leaving mid-conversation used to freeze them for the rest of the session.
 
-## Next job: let the animals talk without so much reading
+## Talking without so much reading — built
 
-Agreed with the user, not yet built. Three layers, in this order:
+All three layers agreed with the user are in. The shape of it:
 
-1. **Speech.** Use the browser's built-in `speechSynthesis` — no audio files.
-   Speak every dialogue line automatically, with a voice per character (Rustle
-   quick and higher-pitched, Bristle slow and low, Sooty clipped, the narrator
-   plain). Keep the text on screen for anyone who wants it. Needs: a Voice
-   on/off toggle in the pause menu (saved), a first-tap unlock like the audio
-   context, cancel-on-advance so lines don't stack, and a graceful no-op where
-   the API or a voice is missing. Strip the `{word|shown}` vocabulary markup
-   before speaking.
-2. **Pictures.** Short messages become icon bubbles — the crow shows
-   `🐺 → ⬅️` rather than "wolves from the west"; Maple shows `🐟🐟🐟 → 🌉`.
-   Words stay underneath in small type, optional. Best as a `icons:` field on a
-   dialogue node, rendered big above the text.
-3. **Fewer stops.** Most chatter should not pause the game: float it as a bubble
-   over the animal's head that the player can walk past. Reserve the modal box
-   for real decisions (paying, choosing a reply). This alone removes more than
-   half the reading stops.
+**Speech.** `Voice` (section 2) speaks every line through the browser's own
+`speechSynthesis` — no audio files, so the no-download rule holds. A profile per
+character gives Rustle a quick high voice, Bristle a slow low one, Sooty a clipped
+one and the narrator a plain one; each picks one of the browser's voices by a hash
+of `who`, so a character sounds the same every time. `plainWords()` strips the
+`{word|shown}` markup and the screen symbols (▾ ▸, emoji) before speaking.
+`speak()` cancels first, so lines never stack when you tap Next. A **Voice on/off**
+toggle sits beside Sound in the pause menu and is saved. The first tap primes it
+with a silent word, the same way the audio context is unlocked. Where the API or a
+voice is missing it is a complete no-op — headless Chromium reports the API with
+zero voices and the suites run clean.
 
-Keep the Word Bank: tapping a yellow word should still open its card. The goal
-is that reading becomes a bonus, not a toll gate.
+**Pictures.** Any dialogue node can carry `icons: '🐟🐟🐟 → 🌉'`, drawn big above
+the text with the words underneath in smaller type. Roughly forty nodes have them
+now: prices, raid directions (`dirIcon()` turns a compass word into one arrow that
+matches the north-up map), recipes, and what fears what. Keep each row to one idea,
+and reuse the glyph from `BUILDS[key].icon` so the picture points at the button
+that makes the thing.
+
+**Fewer stops.** `Chat.say(animal, lines)` floats a line over that animal's head
+instead of stopping the game — DOM bubbles over the canvas, so the yellow words
+stay tappable and the Word Bank works from a bubble too. It works in both cameras
+(`screenOf()` projects through whichever is running) and falls back to a caption
+pinned above the controls when the speaker is off-screen or it is the narrator
+talking. `Chat.place()` keeps bubbles out of the top HUD strip and the two bottom
+control corners, sliding the tail sideways to keep it pointing at the speaker.
+Bubbles are timed off `G.t`, so they hold still while the game is paused.
+
+What now floats instead of stopping: Rustle's between-times chatter, a neighbour's
+shrug, and the commentary that used to follow a beat — the campfire and squirrel
+beats in level 1, the hiring, hedge and totem lessons in level 2. Thirteen modal
+stops gone from a full playthrough of both levels, and where a lesson left the box
+the standing quest hint was widened to carry it.
+
+### Where a modal is still right, and why
+
+`Dlg.play` calls `Chat.clear()` — a bubble must never compete with the box — so a
+beat whose successor opens a modal in the same tick would have its bubbles wiped
+before anyone read them. Those stayed modal, along with the genuine decisions:
+
+- anything with `choices` (paying, answering Rustle, the neighbours' offers);
+- each level's opening, which sets the scene before the player has done anything;
+- level 1's sling unlock, because the fox's tip modal opens the instant it ends
+  (trimmed from four nodes to three, with pictures);
+- both closing beats, because `endLevel()` puts the scorecard up 1.4s later.
+
+A beat that hands off to bubbles calls `Story.next()` **immediately** and lets the
+bubbles play over the gameplay that follows. Do not make the story wait on the
+chat queue: the suites assert that a beat advances promptly after its trigger, and
+more to the point, waiting is the thing this job removed.
+
+## Next job — nothing agreed yet
+
+Worth considering, in rough order of value:
+
+1. **A voice picker.** Right now a character's voice is whatever the hash lands on
+   in the browser's list, which varies by device. A short list in the pause menu,
+   or at least a check that two characters never draw the same voice, would make
+   them tell apart reliably.
+2. **Icons on the rest.** The emotional beats (Rustle's confession, level 2's
+   finale) were deliberately left wordy. Some of them could take a picture.
+3. **Bubbles for the animals that never speak.** Cubs, and foes with something to
+   telegraph — a wildcat that has spotted the pile — would make the woods feel
+   busier now the channel exists.
 
 ## Parked for later
 
